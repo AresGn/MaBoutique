@@ -1,0 +1,9 @@
+# Skills d'agents (restaurés avec `npx skills install -a cursor`)
+.agents/
+
+# Secrets
+.env
+.env.*
+*.keystore
+*.jks
+key.properties
