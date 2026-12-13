@@ -1,5 +1,8 @@
 import 'french_number_parser.dart';
 
+/// Parseur provisoire du banc E8-S1 (#10). La story #42 reprend ce module
+/// : ne pas en écrire un second.
+
 /// Action comprise dans une commande vocale (PRD §5).
 enum ActionVocale {
   nouveauProduit,
@@ -206,14 +209,13 @@ class CommandeVocaleParser {
     if (text.contains('credit') || text.contains('crédit')) {
       return ActionVocale.credit;
     }
-    if (_hasAny(text, ['passe a', 'passe à', 'le prix'])) {
+    if (_hasAny(text, ['passe a', 'passe à'])) {
       return ActionVocale.changerPrix;
     }
     if (text.startsWith('prix') ||
         text.contains('prix du') ||
         text.contains('prix de') ||
-        text.contains('pris du') ||
-        text.contains('pris de')) {
+        text.contains('le prix')) {
       return ActionVocale.demanderPrix;
     }
     if (text.contains('stock')) {
@@ -222,9 +224,7 @@ class CommandeVocaleParser {
     if (_hasAny(text, ['recu', 'reçu', 'reçu', 'approvision'])) {
       return ActionVocale.reapprovisionner;
     }
-    if (_hasAny(text, ['vendu', 'vendre', 'vente']) ||
-        text.contains('vent du') ||
-        text.contains('vent de')) {
+    if (_hasAny(text, ['vendu', 'vendre', 'vente'])) {
       return ActionVocale.vendre;
     }
     return null;

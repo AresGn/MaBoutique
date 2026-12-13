@@ -23,6 +23,15 @@ class VoiceBenchCorpus {
 
   static const relativePath = 'tool/voice_bench/corpus/phrases.json';
 
+  /// `phrases.json` dans [dir], ou dans `dir/corpus`.
+  static File? phrasesFileIn(Directory dir) {
+    final direct = File('${dir.path}/phrases.json');
+    if (direct.existsSync()) return direct;
+    final nested = File('${dir.path}/corpus/phrases.json');
+    if (nested.existsSync()) return nested;
+    return null;
+  }
+
   static VoiceBenchCorpus load([File? file]) {
     final source = file ?? File(relativePath);
     if (!source.existsSync()) {

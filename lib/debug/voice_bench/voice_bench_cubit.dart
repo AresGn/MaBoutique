@@ -1,18 +1,27 @@
 import 'dart:io';
 
 import 'package:equatable/equatable.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import 'corpus_loader.dart';
 import 'deepgram_client.dart';
 import 'transcription_scorer.dart';
 import 'voice_bench_config.dart';
 
+const missingCorpusHelp =
+    'Corpus introuvable sur le téléphone. Copiez tool/voice_bench/corpus '
+    '(adb push vers Téléchargements) puis appuyez sur Choisir le dossier. '
+    'La clé Deepgram se passe uniquement avec --dart-define=DEEPGRAM_API_KEY=…';
+
 class VoiceBenchState extends Equatable {
   const VoiceBenchState({
     this.loading = false,
     this.running = false,
     this.corpus,
+    this.corpusDir,
     this.scores = const [],
     this.report,
     this.error,
@@ -22,6 +31,7 @@ class VoiceBenchState extends Equatable {
   final bool loading;
   final bool running;
   final VoiceBenchCorpus? corpus;
+  final String? corpusDir;
   final List<PhraseScore> scores;
   final BenchReport? report;
   final String? error;
@@ -38,6 +48,7 @@ class VoiceBenchState extends Equatable {
     bool? loading,
     bool? running,
     VoiceBenchCorpus? corpus,
+    String? corpusDir,
     List<PhraseScore>? scores,
     BenchReport? report,
     String? error,
@@ -49,6 +60,7 @@ class VoiceBenchState extends Equatable {
       loading: loading ?? this.loading,
       running: running ?? this.running,
       corpus: corpus ?? this.corpus,
+      corpusDir: corpusDir ?? this.corpusDir,
       scores: scores ?? this.scores,
       report: report ?? this.report,
       error: clearError ? null : error ?? this.error,
@@ -61,6 +73,7 @@ class VoiceBenchState extends Equatable {
     loading,
     running,
     corpus,
+    corpusDir,
     scores,
     report,
     error,
@@ -77,25 +90,72 @@ class VoiceBenchCubit extends Cubit<VoiceBenchState> {
 
   Future<void> load() async {
     emit(state.copyWith(loading: true, clearError: true));
+    final dir = await _firstExistingCorpusDir();
+    if (dir == null) {
+      emit(state.copyWith(loading: false, error: missingCorpusHelp));
+      return;
+    }
+    _emitCorpus(dir);
+  }
+
+  Future<void> pickCorpusDir() async {
+    final path = await FilePicker.platform.getDirectoryPath(
+      dialogTitle: 'Dossier du corpus (phrases.json et audio/)',
+    );
+    if (path == null) return;
+    final phrases = VoiceBenchCorpus.phrasesFileIn(Directory(path));
+    if (phrases == null) {
+      emit(state.copyWith(error: missingCorpusHelp));
+      return;
+    }
+    _emitCorpus(phrases.parent);
+  }
+
+  void _emitCorpus(Directory dir) {
     try {
-      final corpus = VoiceBenchCorpus.load();
-      emit(state.copyWith(loading: false, corpus: corpus));
+      final phrases = File(p.join(dir.path, 'phrases.json'));
+      final corpus = VoiceBenchCorpus.load(phrases);
+      emit(
+        state.copyWith(
+          loading: false,
+          corpus: corpus,
+          corpusDir: dir.path,
+          clearError: true,
+        ),
+      );
     } catch (e) {
       emit(state.copyWith(loading: false, error: e.toString()));
     }
   }
 
-  File audioFile(String id) => File('tool/voice_bench/corpus/audio/$id.mp3');
+  Future<Directory?> _firstExistingCorpusDir() async {
+    final candidates = <Directory>[Directory('tool/voice_bench/corpus')];
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      candidates.add(Directory(p.join(docs.path, 'voice_bench', 'corpus')));
+    } catch (_) {
+      // Tests ou plateforme sans path_provider.
+    }
+    for (final dir in candidates) {
+      if (VoiceBenchCorpus.phrasesFileIn(dir) != null) return dir;
+    }
+    return null;
+  }
+
+  File audioFile(String id) {
+    final dir = state.corpusDir ?? 'tool/voice_bench/corpus';
+    return File(p.join(dir, 'audio', '$id.mp3'));
+  }
 
   Future<void> runAll() async {
     final corpus = state.corpus;
     if (corpus == null) return;
-    final key = _deepgramKey();
-    if (key == null || key.isEmpty) {
+    final key = deepgramKeyFromDefine;
+    if (key.isEmpty) {
       emit(
         state.copyWith(
           error:
-              'DEEPGRAM_API_KEY manquante. --dart-define=DEEPGRAM_API_KEY=… ou fichier .env à la racine.',
+              'DEEPGRAM_API_KEY manquante. Relancez avec --dart-define=DEEPGRAM_API_KEY=…',
         ),
       );
       return;
@@ -117,7 +177,7 @@ class VoiceBenchCubit extends Cubit<VoiceBenchState> {
         final file = audioFile(phrase.id);
         if (!file.existsSync()) {
           throw StateError(
-            'Audio manquant: ${file.path}. Lancez tool/voice_bench/generate_audio.dart',
+            'Audio manquant: ${file.path}. Copiez le dossier audio/ à côté de phrases.json.',
           );
         }
         final transcript = await client.transcribe(
@@ -139,21 +199,5 @@ class VoiceBenchCubit extends Cubit<VoiceBenchState> {
     } finally {
       if (_injectedClient == null) client.close();
     }
-  }
-
-  String? _deepgramKey() {
-    if (deepgramKeyFromDefine.isNotEmpty) return deepgramKeyFromDefine;
-    try {
-      final env = File('.env');
-      if (!env.existsSync()) return null;
-      for (final line in env.readAsLinesSync()) {
-        final trimmed = line.trim();
-        if (!trimmed.startsWith('DEEPGRAM_API_KEY=')) continue;
-        return trimmed.substring('DEEPGRAM_API_KEY='.length).trim();
-      }
-    } catch (_) {
-      return null;
-    }
-    return null;
   }
 }

@@ -56,23 +56,16 @@ void main() {
     expect(parsed?.produit, 'soumbala');
   });
 
-  test('prix entendu « pris de »', () {
-    final parsed = parser.parse("alors pris de l'huile voilà");
+  test('« le prix du » demande le prix, sans le changer', () {
+    final parsed = parser.parse('Le prix du piment ?');
     expect(parsed?.action, ActionVocale.demanderPrix);
-    expect(parsed?.produit, 'huile');
+    expect(parsed?.produit, 'piment');
   });
 
   test('hein transcrit « un » ne vole pas la quantité', () {
     final parsed = parser.parse('bon reçu 20 mesures de soumbala un');
     expect(parsed?.action, ActionVocale.reapprovisionner);
     expect(parsed?.quantite, 20);
-  });
-
-  test('vendu entendu « vent du »', () {
-    final parsed = parser.parse('vent du piment');
-    expect(parsed?.action, ActionVocale.vendre);
-    expect(parsed?.produit, 'piment');
-    expect(parsed?.quantiteManquante, isTrue);
   });
 
   test('prix difficile quatre-vingt-quinze', () {

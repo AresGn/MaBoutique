@@ -79,17 +79,24 @@ void writeMarkdown(BenchReport report) {
     )
     ..writeln()
     ..writeln(
-      'Ce score mesure Deepgram + mots-clés + lecteur de nombres, **pas** la voix réelle de l’utilisatrice (voir #50).',
+      'Ce score mesure Deepgram + mots-clés + lecteur de nombres, **pas** la voix réelle de l’utilisatrice (voir #50). Les phrases `control` n’ont pas servi à régler le parseur.',
     )
     ..writeln()
     ..writeln('## Score global')
     ..writeln()
     ..writeln('| | |')
     ..writeln('| --- | --- |')
-    ..writeln('| Phrases | ${report.scores.length} |')
+    ..writeln('| Phrases d’entraînement | ${report.trainingScores.length} |')
     ..writeln(
-      '| Compris du premier coup | **${(report.understoodFirstTry * 100).toStringAsFixed(0)} %** (${report.scores.where((s) => s.understood).length}/${report.scores.length}) |',
-    )
+      '| Compris du premier coup | **${(report.understoodFirstTry * 100).toStringAsFixed(0)} %** (${report.trainingScores.where((s) => s.understood).length}/${report.trainingScores.length}) |',
+    );
+  if (report.understoodControl != null) {
+    buf.writeln('| Phrases de contrôle | ${report.controlScores.length} |');
+    buf.writeln(
+      '| Contrôle (jamais utilisées pour régler le parseur) | **${(report.understoodControl! * 100).toStringAsFixed(0)} %** (${report.controlScores.where((s) => s.understood).length}/${report.controlScores.length}) |',
+    );
+  }
+  buf
     ..writeln()
     ..writeln('## Par type d’hésitation')
     ..writeln()

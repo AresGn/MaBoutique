@@ -1,6 +1,6 @@
 # Banc d'essai de transcription (E8-S1)
 
-Fish Audio génère les phrases ; Deepgram les transcrit. Les clés restent dans `.env`.
+Fish Audio génère les phrases ; Deepgram les transcrit. Les clés restent dans `.env` pour les scripts, et en `--dart-define` pour l'app.
 
 ## Modèle Fish Audio
 
@@ -12,7 +12,9 @@ La doc [Quick Start](https://docs.fish.audio/developer-guide/getting-started/qui
 
 La clé se lit dans `FISH_AUDIO_API_KEY` (ou `FISH_API_KEY`).
 
-## Commandes
+Les MP3 du corpus sont **commités** (`tool/voice_bench/corpus/audio/`) pour que tout le monde rejoue les mêmes fichiers. Ils ne sont **pas** des assets Flutter : l'APK release ne les embarque pas.
+
+## Commandes (poste de travail)
 
 Depuis la racine du dépôt :
 
@@ -23,6 +25,25 @@ dart run tool/voice_bench/transcribe.dart
 dart run tool/voice_bench/rescore.dart
 ```
 
-L'écran de test : `flutter run` (debug uniquement) → Réglages → Banc d'essai voix.
+`generate_audio.dart` saute les MP3 déjà présents.
 
-Deepgram : abonnement, `DEEPGRAM_API_KEY` dans `.env` ou `--dart-define=DEEPGRAM_API_KEY=…`.
+## Téléphone (build debug uniquement)
+
+Le corpus n'est pas dans l'APK. Copiez-le sur l'appareil, puis ouvrez l'écran Réglages → Banc d'essai voix.
+
+```bash
+flutter run --dart-define=DEEPGRAM_API_KEY=…
+adb push tool/voice_bench/corpus /sdcard/Download/ma_boutique_voice_bench
+```
+
+Dans l'écran : **Choisir le dossier du corpus** → `ma_boutique_voice_bench` (celui qui contient `phrases.json` et `audio/`).
+
+Pour recharger sans rechoisir le dossier :
+
+```bash
+adb push tool/voice_bench/corpus /sdcard/Android/data/com.maboutique.app/files/voice_bench/corpus
+```
+
+(chemin des documents de l'app ; selon l'appareil, le dossier peut s'appeler `app_flutter`.)
+
+La clé Deepgram **n'est pas** lue depuis `.env` dans l'app : uniquement `--dart-define=DEEPGRAM_API_KEY=…`.

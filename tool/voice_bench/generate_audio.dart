@@ -35,19 +35,25 @@ Future<void> main() async {
     for (final phrase in corpus.phrases) {
       final voice = corpus.voices.firstWhere((v) => v.id == phrase.voice);
       final outFile = File('${audioDir.path}/${phrase.id}.mp3');
-      stderr.writeln(
-        'Fish Audio $model → ${phrase.id} (${voice.label}, speed ${voice.speed})',
-      );
-
-      final bytes = await _synthesize(
-        client: client,
-        apiKey: apiKey,
-        model: model,
-        text: phrase.spoken,
-        referenceId: voice.referenceId,
-        speed: voice.speed,
-      );
-      outFile.writeAsBytesSync(bytes);
+      List<int> bytes;
+      if (outFile.existsSync()) {
+        stderr.writeln('Déjà là → ${phrase.id}');
+        bytes = outFile.readAsBytesSync();
+      } else {
+        stderr.writeln(
+          'Fish Audio $model → ${phrase.id} (${voice.label}, speed ${voice.speed})',
+        );
+        bytes = await _synthesize(
+          client: client,
+          apiKey: apiKey,
+          model: model,
+          text: phrase.spoken,
+          referenceId: voice.referenceId,
+          speed: voice.speed,
+        );
+        outFile.writeAsBytesSync(bytes);
+        await Future<void>.delayed(const Duration(milliseconds: 800));
+      }
       manifest.add({
         'id': phrase.id,
         'voice': voice.id,
@@ -59,7 +65,6 @@ Future<void> main() async {
         'audio': outFile.path.replaceAll('\\', '/'),
         'bytes': bytes.length,
       });
-      await Future<void>.delayed(const Duration(milliseconds: 800));
     }
   } finally {
     client.close();

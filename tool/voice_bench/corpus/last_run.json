@@ -1,13 +1,13 @@
 {
-  "understood_first_try": 1.0,
+  "understood_first_try": 0.9444444444444444,
   "by_speech_type": {
     "clean": 1.0,
     "hesitation": 1.0,
-    "filler": 1.0,
+    "filler": 0.6666666666666666,
     "repetition": 1.0,
     "correction": 1.0,
     "long_pause": 1.0,
-    "incomplete": 1.0,
+    "incomplete": 0.5,
     "hard_numbers": 1.0
   },
   "results": [
@@ -72,8 +72,10 @@
       "speech_type": "incomplete",
       "spoken": "Vendu piment",
       "transcript": "vent du piment",
-      "understood": true,
-      "mismatches": []
+      "understood": false,
+      "mismatches": [
+        "action"
+      ]
     },
     {
       "id": "p09",
@@ -192,8 +194,10 @@
       "speech_type": "filler",
       "spoken": "Alors, prix de l'huile, voilà",
       "transcript": "alors pris de l'huile voilà",
-      "understood": true,
-      "mismatches": []
+      "understood": false,
+      "mismatches": [
+        "action"
+      ]
     },
     {
       "id": "p24",
@@ -296,6 +300,88 @@
       "speech_type": "hard_numbers",
       "spoken": "Le gingembre passe à deux cent vingt-cinq",
       "transcript": "le gingembre passe à 225",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c01",
+      "speech_type": "control",
+      "spoken": "Nouveau produit cube",
+      "transcript": "nouveau produit cube",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c02",
+      "speech_type": "control",
+      "spoken": "Vendu six sachets d'ail à cinquante",
+      "transcript": "vendu 6 sachets d'ail à 50",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c03",
+      "speech_type": "control",
+      "spoken": "Stock du poivre",
+      "transcript": "stocke du poivre",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c04",
+      "speech_type": "control",
+      "spoken": "Prix du sel",
+      "transcript": "prix du sel",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c05",
+      "speech_type": "control",
+      "spoken": "Reçu quatre mesures de piment",
+      "transcript": "reçu 4 mesures de piment",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c06",
+      "speech_type": "control",
+      "spoken": "Crédit Tante Koffi deux mille cinq cents",
+      "transcript": "crédit tante koffi 2500",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c07",
+      "speech_type": "control",
+      "spoken": "Madame Adjovi a payé mille",
+      "transcript": "madame adjovi a payé 1000",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c08",
+      "speech_type": "control",
+      "spoken": "Évolution du gingembre",
+      "transcript": "évolution du gingembre",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c09",
+      "speech_type": "control",
+      "spoken": "Vendu sel",
+      "transcript": "vent du sel",
+      "understood": false,
+      "mismatches": [
+        "action"
+      ]
+    },
+    {
+      "id": "c10",
+      "speech_type": "control",
+      "spoken": "L'huile passe à trois cent cinquante",
+      "transcript": "l'huile passe à 350",
       "understood": true,
       "mismatches": []
     }

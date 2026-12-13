@@ -68,10 +68,22 @@ class _VoiceBenchViewState extends State<_VoiceBenchView> {
                           ),
                         ),
                       ),
+                    if (state.corpusDir != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                        child: Text('Dossier : ${state.corpusDir}'),
+                      ),
+                    OutlinedButton(
+                      onPressed: state.running ? null : cubit.pickCorpusDir,
+                      child: const Text('Choisir le dossier du corpus'),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
                     if (state.report != null)
                       _ScoreHeader(report: state.report!),
                     FilledButton(
-                      onPressed: state.running ? null : cubit.runAll,
+                      onPressed: state.running || state.corpus == null
+                          ? null
+                          : cubit.runAll,
                       child: Text(
                         state.running ? 'Transcription…' : 'Tout transcrire',
                       ),
@@ -110,6 +122,12 @@ class _ScoreHeader extends StatelessWidget {
               'Compris du premier coup : $pct %',
               style: Theme.of(context).textTheme.titleMedium,
             ),
+            if (report.understoodControl != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Contrôle (phrases neuves) : ${(report.understoodControl! * 100).toStringAsFixed(0)} %',
+              ),
+            ],
             const SizedBox(height: AppSpacing.sm),
             for (final entry in report.bySpeechType.entries)
               Text(

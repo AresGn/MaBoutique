@@ -413,6 +413,115 @@
         "produit": "gingembre",
         "prix": 225
       }
+    },
+    {
+      "id": "c01",
+      "spoken": "Nouveau produit cube",
+      "voice": "manon",
+      "speech_type": "control",
+      "expected": {
+        "action": "nouveau_produit",
+        "produit": "cube"
+      }
+    },
+    {
+      "id": "c02",
+      "spoken": "Vendu six sachets d'ail à cinquante",
+      "voice": "lucas",
+      "speech_type": "control",
+      "expected": {
+        "action": "vendre",
+        "produit": "ail",
+        "quantite": 6,
+        "unite": "sachet",
+        "prix": 50
+      }
+    },
+    {
+      "id": "c03",
+      "spoken": "Stock du poivre",
+      "voice": "clemence",
+      "speech_type": "control",
+      "expected": {
+        "action": "demander_stock",
+        "produit": "poivre"
+      }
+    },
+    {
+      "id": "c04",
+      "spoken": "Prix du sel",
+      "voice": "manon",
+      "speech_type": "control",
+      "expected": {
+        "action": "demander_prix",
+        "produit": "sel"
+      }
+    },
+    {
+      "id": "c05",
+      "spoken": "Reçu quatre mesures de piment",
+      "voice": "lucas",
+      "speech_type": "control",
+      "expected": {
+        "action": "reapprovisionner",
+        "produit": "piment",
+        "quantite": 4,
+        "unite": "mesure"
+      }
+    },
+    {
+      "id": "c06",
+      "spoken": "Crédit Tante Koffi deux mille cinq cents",
+      "voice": "clemence",
+      "speech_type": "control",
+      "expected": {
+        "action": "credit",
+        "client": "Tante Koffi",
+        "montant": 2500
+      }
+    },
+    {
+      "id": "c07",
+      "spoken": "Madame Adjovi a payé mille",
+      "voice": "manon",
+      "speech_type": "control",
+      "expected": {
+        "action": "paiement",
+        "client": "Madame Adjovi",
+        "montant": 1000
+      }
+    },
+    {
+      "id": "c08",
+      "spoken": "Évolution du gingembre",
+      "voice": "lucas",
+      "speech_type": "control",
+      "expected": {
+        "action": "evolution",
+        "produit": "gingembre"
+      }
+    },
+    {
+      "id": "c09",
+      "spoken": "Vendu sel",
+      "voice": "clemence",
+      "speech_type": "control",
+      "expected": {
+        "action": "vendre",
+        "produit": "sel",
+        "quantite_manquante": true
+      }
+    },
+    {
+      "id": "c10",
+      "spoken": "L'huile passe à trois cent cinquante",
+      "voice": "manon",
+      "speech_type": "control",
+      "expected": {
+        "action": "changer_prix",
+        "produit": "huile",
+        "prix": 350
+      }
     }
   ]
 }

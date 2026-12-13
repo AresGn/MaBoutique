@@ -9,9 +9,6 @@
 *.jks
 key.properties
 
-# Audio généré par Fish (scripts tool/voice_bench)
-tool/voice_bench/corpus/audio/
-
 # Flutter / Dart
 .dart_tool/
 .flutter-plugins

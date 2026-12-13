@@ -37,11 +37,23 @@ class BenchReport {
     required this.scores,
     required this.understoodFirstTry,
     required this.bySpeechType,
+    this.understoodControl,
   });
 
   final List<PhraseScore> scores;
+
+  /// Score hors phrases de contrôle (`speech_type != control`).
   final double understoodFirstTry;
   final Map<String, double> bySpeechType;
+
+  /// Score des phrases jamais utilisées pour régler le parseur.
+  final double? understoodControl;
+
+  List<PhraseScore> get trainingScores =>
+      scores.where((s) => s.phrase.speechType != 'control').toList();
+
+  List<PhraseScore> get controlScores =>
+      scores.where((s) => s.phrase.speechType == 'control').toList();
 
   List<PhraseScore> get failures => scores.where((s) => !s.understood).toList();
 }
@@ -102,6 +114,11 @@ class TranscriptionScorer {
     );
   }
 
+  static double _rate(List<PhraseScore> scores) {
+    if (scores.isEmpty) return 0;
+    return scores.where((s) => s.understood).length / scores.length;
+  }
+
   BenchReport report(List<PhraseScore> scores) {
     if (scores.isEmpty) {
       return const BenchReport(
@@ -110,19 +127,22 @@ class TranscriptionScorer {
         bySpeechType: {},
       );
     }
-    final ok = scores.where((s) => s.understood).length;
+    final training = scores
+        .where((s) => s.phrase.speechType != 'control')
+        .toList();
+    final control = scores
+        .where((s) => s.phrase.speechType == 'control')
+        .toList();
     final byType = <String, List<PhraseScore>>{};
-    for (final score in scores) {
+    for (final score in training) {
       byType.putIfAbsent(score.phrase.speechType, () => []).add(score);
     }
     return BenchReport(
       scores: scores,
-      understoodFirstTry: ok / scores.length,
+      understoodFirstTry: _rate(training),
+      understoodControl: control.isEmpty ? null : _rate(control),
       bySpeechType: {
-        for (final entry in byType.entries)
-          entry.key:
-              entry.value.where((s) => s.understood).length /
-              entry.value.length,
+        for (final entry in byType.entries) entry.key: _rate(entry.value),
       },
     );
   }

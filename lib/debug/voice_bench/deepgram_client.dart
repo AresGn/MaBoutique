@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -47,11 +48,19 @@ class DeepgramClient {
   }
 
   static String transcriptFromBody(String body) {
-    final match = RegExp(
-      r'"transcript"\s*:\s*"((?:\\.|[^"\\])*)"',
-    ).firstMatch(body);
-    if (match == null) return '';
-    return match.group(1)!.replaceAll(r'\"', '"').replaceAll(r'\n', ' ');
+    final json = jsonDecode(body);
+    if (json is! Map<String, dynamic>) return '';
+    final results = json['results'];
+    if (results is! Map) return '';
+    final channels = results['channels'];
+    if (channels is! List || channels.isEmpty) return '';
+    final channel = channels.first;
+    if (channel is! Map) return '';
+    final alternatives = channel['alternatives'];
+    if (alternatives is! List || alternatives.isEmpty) return '';
+    final alternative = alternatives.first;
+    if (alternative is! Map) return '';
+    return (alternative['transcript'] as String?)?.trim() ?? '';
   }
 
   void close() => _http.close();

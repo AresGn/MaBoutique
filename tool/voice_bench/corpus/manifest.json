@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T20:52:07.613903Z",
+  "generated_at": "2026-12-13T21:10:42.035442Z",
   "model": "s3-pro-free",
   "endpoint": "https://api.fish.audio/v1/tts",
   "files": [
@@ -398,6 +398,116 @@
       "language": "fr",
       "audio": "tool/voice_bench/corpus/audio/p36.mp3",
       "bytes": 48065
+    },
+    {
+      "id": "c01",
+      "voice": "manon",
+      "reference_id": "10a3a20742114a4ea6dd441e7591850f",
+      "speed": 1.05,
+      "model": "s3-pro-free",
+      "format": "mp3",
+      "language": "fr",
+      "audio": "tool/voice_bench/corpus/audio/c01.mp3",
+      "bytes": 24241
+    },
+    {
+      "id": "c02",
+      "voice": "lucas",
+      "reference_id": "943f6fe2116241e0b1548486da144d21",
+      "speed": 1.0,
+      "model": "s3-pro-free",
+      "format": "mp3",
+      "language": "fr",
+      "audio": "tool/voice_bench/corpus/audio/c02.mp3",
+      "bytes": 33854
+    },
+    {
+      "id": "c03",
+      "voice": "clemence",
+      "reference_id": "a288bdc744da4ad194921adad6863175",
+      "speed": 0.88,
+      "model": "s3-pro-free",
+      "format": "mp3",
+      "language": "fr",
+      "audio": "tool/voice_bench/corpus/audio/c03.mp3",
+      "bytes": 24241
+    },
+    {
+      "id": "c04",
+      "voice": "manon",
+      "reference_id": "10a3a20742114a4ea6dd441e7591850f",
+      "speed": 1.05,
+      "model": "s3-pro-free",
+      "format": "mp3",
+      "language": "fr",
+      "audio": "tool/voice_bench/corpus/audio/c04.mp3",
+      "bytes": 17972
+    },
+    {
+      "id": "c05",
+      "voice": "lucas",
+      "reference_id": "943f6fe2116241e0b1548486da144d21",
+      "speed": 1.0,
+      "model": "s3-pro-free",
+      "format": "mp3",
+      "language": "fr",
+      "audio": "tool/voice_bench/corpus/audio/c05.mp3",
+      "bytes": 26749
+    },
+    {
+      "id": "c06",
+      "voice": "clemence",
+      "reference_id": "a288bdc744da4ad194921adad6863175",
+      "speed": 0.88,
+      "model": "s3-pro-free",
+      "format": "mp3",
+      "language": "fr",
+      "audio": "tool/voice_bench/corpus/audio/c06.mp3",
+      "bytes": 41377
+    },
+    {
+      "id": "c07",
+      "voice": "manon",
+      "reference_id": "10a3a20742114a4ea6dd441e7591850f",
+      "speed": 1.05,
+      "model": "s3-pro-free",
+      "format": "mp3",
+      "language": "fr",
+      "audio": "tool/voice_bench/corpus/audio/c07.mp3",
+      "bytes": 34272
+    },
+    {
+      "id": "c08",
+      "voice": "lucas",
+      "reference_id": "943f6fe2116241e0b1548486da144d21",
+      "speed": 1.0,
+      "model": "s3-pro-free",
+      "format": "mp3",
+      "language": "fr",
+      "audio": "tool/voice_bench/corpus/audio/c08.mp3",
+      "bytes": 21315
+    },
+    {
+      "id": "c09",
+      "voice": "clemence",
+      "reference_id": "a288bdc744da4ad194921adad6863175",
+      "speed": 0.88,
+      "model": "s3-pro-free",
+      "format": "mp3",
+      "language": "fr",
+      "audio": "tool/voice_bench/corpus/audio/c09.mp3",
+      "bytes": 20897
+    },
+    {
+      "id": "c10",
+      "voice": "manon",
+      "reference_id": "10a3a20742114a4ea6dd441e7591850f",
+      "speed": 1.05,
+      "model": "s3-pro-free",
+      "format": "mp3",
+      "language": "fr",
+      "audio": "tool/voice_bench/corpus/audio/c10.mp3",
+      "bytes": 34690
     }
   ]
 }
