@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:equatable/equatable.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -12,9 +11,10 @@ import 'transcription_scorer.dart';
 import 'voice_bench_config.dart';
 
 const missingCorpusHelp =
-    'Corpus introuvable sur le téléphone. Copiez tool/voice_bench/corpus '
-    '(adb push vers Téléchargements) puis appuyez sur Choisir le dossier. '
-    'La clé Deepgram se passe uniquement avec --dart-define=DEEPGRAM_API_KEY=…';
+    'Corpus introuvable. Sur un APK de debug, lancez '
+    'tool/voice_bench/telephone.sh : il copie le corpus avec run-as dans '
+    'le dossier interne de l’app. La clé Deepgram se passe uniquement '
+    'avec --dart-define=DEEPGRAM_API_KEY=…';
 
 class VoiceBenchState extends Equatable {
   const VoiceBenchState({
@@ -90,25 +90,12 @@ class VoiceBenchCubit extends Cubit<VoiceBenchState> {
 
   Future<void> load() async {
     emit(state.copyWith(loading: true, clearError: true));
-    final dir = await _firstExistingCorpusDir();
-    if (dir == null) {
+    final dir = await _documentsCorpusDir();
+    if (dir == null || VoiceBenchCorpus.phrasesFileIn(dir) == null) {
       emit(state.copyWith(loading: false, error: missingCorpusHelp));
       return;
     }
     _emitCorpus(dir);
-  }
-
-  Future<void> pickCorpusDir() async {
-    final path = await FilePicker.platform.getDirectoryPath(
-      dialogTitle: 'Dossier du corpus (phrases.json et audio/)',
-    );
-    if (path == null) return;
-    final phrases = VoiceBenchCorpus.phrasesFileIn(Directory(path));
-    if (phrases == null) {
-      emit(state.copyWith(error: missingCorpusHelp));
-      return;
-    }
-    _emitCorpus(phrases.parent);
   }
 
   void _emitCorpus(Directory dir) {
@@ -128,22 +115,20 @@ class VoiceBenchCubit extends Cubit<VoiceBenchState> {
     }
   }
 
-  Future<Directory?> _firstExistingCorpusDir() async {
-    final candidates = <Directory>[Directory('tool/voice_bench/corpus')];
+  Future<Directory?> _documentsCorpusDir() async {
     try {
       final docs = await getApplicationDocumentsDirectory();
-      candidates.add(Directory(p.join(docs.path, 'voice_bench', 'corpus')));
+      return Directory(p.join(docs.path, 'voice_bench', 'corpus'));
     } catch (_) {
-      // Tests ou plateforme sans path_provider.
+      return null;
     }
-    for (final dir in candidates) {
-      if (VoiceBenchCorpus.phrasesFileIn(dir) != null) return dir;
-    }
-    return null;
   }
 
   File audioFile(String id) {
-    final dir = state.corpusDir ?? 'tool/voice_bench/corpus';
+    final dir = state.corpusDir;
+    if (dir == null) {
+      return File(p.join('voice_bench', 'corpus', 'audio', '$id.mp3'));
+    }
     return File(p.join(dir, 'audio', '$id.mp3'));
   }
 
@@ -177,7 +162,7 @@ class VoiceBenchCubit extends Cubit<VoiceBenchState> {
         final file = audioFile(phrase.id);
         if (!file.existsSync()) {
           throw StateError(
-            'Audio manquant: ${file.path}. Copiez le dossier audio/ à côté de phrases.json.',
+            'Audio manquant: ${file.path}. Relancez tool/voice_bench/telephone.sh.',
           );
         }
         final transcript = await client.transcribe(

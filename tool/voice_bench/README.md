@@ -29,21 +29,21 @@ dart run tool/voice_bench/rescore.dart
 
 ## Téléphone (build debug uniquement)
 
-Le corpus n'est pas dans l'APK. Copiez-le sur l'appareil, puis ouvrez l'écran Réglages → Banc d'essai voix.
+Le corpus n'est pas dans l'APK. Sur Android 11+, `adb push` vers Téléchargements ou `Android/data/…/files` ne donne pas le droit à l'app de lire les fichiers (propriétaire `shell`, ou SAF sans `dart:io`).
+
+Méthode testée (APK de debug, `run-as`) :
 
 ```bash
-flutter run --dart-define=DEEPGRAM_API_KEY=…
-adb push tool/voice_bench/corpus /sdcard/Download/ma_boutique_voice_bench
+adb push tool/voice_bench/corpus /data/local/tmp/voice_bench_corpus
+adb shell run-as com.maboutique.app sh -c 'mkdir -p app_flutter/voice_bench && rm -rf app_flutter/voice_bench/corpus && cp -r /data/local/tmp/voice_bench_corpus app_flutter/voice_bench/corpus'
 ```
 
-Dans l'écran : **Choisir le dossier du corpus** → `ma_boutique_voice_bench` (celui qui contient `phrases.json` et `audio/`).
+Puis ouvrez Réglages → Banc d'essai voix. L'app lit uniquement `getApplicationDocumentsDirectory()/voice_bench/corpus`.
 
-Pour recharger sans rechoisir le dossier :
+Pour tout lancer d'un coup (clé lue dans `.env`, jamais affichée) :
 
 ```bash
-adb push tool/voice_bench/corpus /sdcard/Android/data/com.maboutique.app/files/voice_bench/corpus
+bash tool/voice_bench/telephone.sh
 ```
 
-(chemin des documents de l'app ; selon l'appareil, le dossier peut s'appeler `app_flutter`.)
-
-La clé Deepgram **n'est pas** lue depuis `.env` dans l'app : uniquement `--dart-define=DEEPGRAM_API_KEY=…`.
+**L'APK de debug lancé ainsi contient la clé Deepgram. Ne le partagez pas.**

@@ -73,11 +73,13 @@ class _VoiceBenchViewState extends State<_VoiceBenchView> {
                         padding: const EdgeInsets.only(bottom: AppSpacing.md),
                         child: Text('Dossier : ${state.corpusDir}'),
                       ),
-                    OutlinedButton(
-                      onPressed: state.running ? null : cubit.pickCorpusDir,
-                      child: const Text('Choisir le dossier du corpus'),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
+                    if (state.corpus == null) ...[
+                      OutlinedButton(
+                        onPressed: state.running ? null : cubit.load,
+                        child: const Text('Réessayer'),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                    ],
                     if (state.report != null)
                       _ScoreHeader(report: state.report!),
                     FilledButton(
