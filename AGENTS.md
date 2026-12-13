@@ -6,7 +6,7 @@ Application Android Flutter hors ligne pour une vendeuse de condiments qui ne li
 
 ### Issue tracker
 
-GitHub Issues, dès que le remote du fork existe. En attendant, le backlog vit dans `docs/backlog.md` et le plan dans `tasks/plan.md`. See `docs/agents/issue-tracker.md`.
+GitHub Issues sur `AresGn/MaBoutique`, organisées en jalons. `docs/backlog.md` et `tasks/plan.md` gardent le cadrage initial. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
@@ -19,8 +19,7 @@ Single-context. See `docs/agents/domain.md`.
 ## Conventions de ce repo
 
 - Répondre et commenter en français.
-- Ne pas publier d’issues GitHub tant que `origin` n’est pas branché.
 - Restaurer les skills avec `npx skills install -a cursor` (source : `skills-lock.json`).
-- Architecture : feature-first clean architecture calquée sur [Mini-POS-Inventory-Flutter](https://github.com/cod95/Mini-POS-Inventory-Flutter), adaptée au PRD (voir `docs/adr/0001-stack-et-architecture.md`).
+- Architecture : feature-first clean architecture, code importé de [Mini-POS-Inventory-Flutter](https://github.com/cod95/Mini-POS-Inventory-Flutter), adaptée au PRD (voir `docs/adr/0001-stack-et-architecture.md`).
 - Le stock, le reste dû et le prix actuel se calculent à partir des événements, jamais saisis à la main.
 - Rien n’est enregistré sans écran de confirmation. Tout se fait au toucher sans internet ; la voix est un accélérateur.

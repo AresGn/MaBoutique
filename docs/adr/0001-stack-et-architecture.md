@@ -6,9 +6,11 @@
 
 ## Décision
 
-Le repo applicatif sera un **fork** de Mini-POS. On garde l’organisation, la stack de base et les patterns, puis on retire ce qui n’est pas Ma Boutique et on ajoute le domaine du PRD.
+Le code de Mini-POS est **importé** dans ce dépôt (`AresGn/MaBoutique`), en gardant sa licence MIT et sa mention de copyright. On garde l’organisation, la stack de base et les patterns, puis on retire ce qui n’est pas Ma Boutique et on ajoute le domaine du PRD.
 
-On ne part pas d’un `flutter create` vide dans ce dossier : le code Flutter arrive avec le fork.
+On ne part pas d’un `flutter create` vide : le code Flutter arrive avec l’import (story E0-S1).
+
+> **Révision du 13 déc. 2026.** La première version de cette ADR prévoyait un fork GitHub de Mini-POS. Le dépôt `AresGn/MaBoutique` a été créé neuf, avec la documentation, avant tout code. On importe donc le code au lieu de forker : l’historique, la doc et les issues restent dans un seul dépôt. Le lien avec l’amont se limite à la mention de licence et au commit source noté dans le message d’import.
 
 ## Ce qu’on reprend de Mini-POS
 
@@ -39,7 +41,7 @@ lib/
 
 ## Ce qu’on n’applique pas (baggage Mini-POS)
 
-Hors version 1, à retirer du fork ou à ne pas brancher :
+Hors version 1, à retirer après l’import ou à ne pas brancher :
 
 - écran d’activation de licence
 - code-barres / `mobile_scanner`
@@ -76,6 +78,6 @@ Mini-POS écrit un champ `stock` / `price` sur `products`. Ici, ces champs s’i
 
 ## Conséquences
 
-1. Après le fork : copier ici le PRD, `skills-lock.json`, `AGENTS.md`, `docs/`.
-2. Nettoyer le fork (licence, barcode, POS lourd).
+1. Importer le code de Mini-POS dans ce dépôt (fichier `LICENSE` MIT d’origine conservé, commit source noté).
+2. Nettoyer le code importé (activation de licence, barcode, POS lourd).
 3. Adapter le schéma Drift, puis le premier slice vertical : **accueil tactile + catalogue photos**.

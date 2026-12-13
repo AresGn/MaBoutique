@@ -5,7 +5,7 @@
 Ma Boutique est une application Android hors ligne pour une vendeuse de condiments. Aujourd'hui, elle garde de tête son stock, ses prix et ce que lui doivent ses clients. L'application note tout cela à sa place, avec des photos, de gros boutons et une voix qui parle français. Elle n'a pas besoin de lire un seul mot.
 
 > **Statut : cadrage terminé, développement du 14 au 27 décembre 2026.**
-> Ce dépôt contient la spécification, l'architecture et le backlog. Le code Flutter arrivera avec le fork de [Mini-POS-Inventory-Flutter](https://github.com/cod95/Mini-POS-Inventory-Flutter) (voir [ADR 0001](docs/adr/0001-stack-et-architecture.md)).
+> Ce dépôt contient la spécification, l'architecture et le backlog. Le code Flutter arrivera avec l’import de [Mini-POS-Inventory-Flutter](https://github.com/cod95/Mini-POS-Inventory-Flutter) (voir [ADR 0001](docs/adr/0001-stack-et-architecture.md)).
 
 ---
 

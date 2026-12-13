@@ -4,7 +4,7 @@ Source : PRD. Priorité P1 = livraison 27 déc. 2026. P2 = retiré en premier si
 
 Les stories sont des **tranches verticales** (données + écran + confirmation). Réfs PRD entre parenthèses.
 
-Statut tracker : GitHub Issues dès le fork. Jusque-là, ce fichier est la source.
+Statut tracker : les stories sont publiées en issues GitHub sur `AresGn/MaBoutique`. Ce fichier garde le cadrage initial.
 
 ---
 
@@ -14,7 +14,7 @@ Bloque tout le reste.
 
 | ID | Story | P | Bloquée par |
 | --- | --- | --- | --- |
-| E0-S1 | Fork Mini-POS nettoyé : plus de licence, barcode, PDF, rôles caisse | P1 | — |
+| E0-S1 | Import de Mini-POS nettoyé : plus de licence, barcode, PDF, rôles caisse | P1 | — |
 | E0-S2 | Thème : 4–6 gros boutons, vert = OK/argent, rouge = dette/stock bas, forme en plus de la couleur | P1 | E0-S1 |
 | E0-S3 | Shell : Accueil (Vendre, Produits, Crédits, Point du jour) + micro central grisé hors ligne | P1 | E0-S2 |
 | E0-S4 | Schéma Drift PRD + dérivation stock / prix actuel / reste dû | P1 | E0-S1 |
@@ -104,7 +104,7 @@ Travail humain, pas agent seul.
 
 ## Ordre de construction (frontier)
 
-1. E8-S1 (humain, demain) en parallèle de E0-S1 dès le fork
+1. E8-S1 (humain, demain) en parallèle de E0-S1 (import de Mini-POS)
 2. E0-S1 → E0-S4 → E0-S2 → E0-S3 → E0-S5 → E0-S6
 3. E1-S1 … E1-S5  →  E2-S1, E3-S1  →  E4-S1  →  E5-*  →  E7-S1, E3-S3  →  E6-*  →  E7-S2
 4. P2 seulement si J8 est vert

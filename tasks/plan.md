@@ -4,17 +4,17 @@ Source spec: `PRD — Ma Boutique catalogue, stock, ventes, crédits et voix en 
 
 ## Overview
 
-Livrer en 14 jours (14–27 déc. 2026) une app Android hors ligne, utilisable sans lire, au toucher d’abord. Le code part d’un **fork Mini-POS** (architecture feature-first, Cubit, Drift, go_router). On retire la caisse classique et on ajoute photos-first, historique de prix, crédits avec rappel, confirmation, TTS, puis voix Deepgram.
+Livrer en 14 jours (14–27 déc. 2026) une app Android hors ligne, utilisable sans lire, au toucher d’abord. Le code part d’un **import de Mini-POS** (architecture feature-first, Cubit, Drift, go_router). On retire la caisse classique et on ajoute photos-first, historique de prix, crédits avec rappel, confirmation, TTS, puis voix Deepgram.
 
 ## Architecture Decisions
 
 Voir `docs/adr/0001-stack-et-architecture.md`.
 
-- Fork Mini-POS, pas un projet Flutter vide dans ce dossier.
+- Import du code Mini-POS (MIT) dans ce dépôt, pas un projet Flutter vide.
 - Event-sourcing léger : prix, stock, reste dû dérivés des événements.
 - Module voix isolé (fon plus tard).
 - Clé Deepgram hors APK.
-- Tracker GitHub dès que le remote du fork existe ; backlog local jusque-là (`docs/backlog.md`).
+- Tracker : GitHub Issues sur `AresGn/MaBoutique`, organisées en jalons.
 
 ## Task List
 
@@ -22,7 +22,7 @@ Index : `docs/backlog.md`. Pas de `tasks/todo.md` dupliqué.
 
 ### Phase 1: Foundation (J2–J3)
 
-- [ ] E0-S1 Fork Mini-POS nettoyé
+- [ ] E0-S1 Import de Mini-POS nettoyé
 - [ ] E0-S4 Schéma Drift PRD
 - [ ] E0-S2 Thème tactile
 - [ ] E0-S3 Shell accueil
@@ -31,7 +31,7 @@ Index : `docs/backlog.md`. Pas de `tasks/todo.md` dupliqué.
 
 ### Checkpoint: Foundation
 
-- [ ] `flutter test` et `flutter build apk` passent sur le fork
+- [ ] `flutter test` et `flutter build apk` passent après l’import
 - [ ] Accueil : 4 gros boutons, micro visible, rien d’écrit d’obligatoire
 - [ ] Review humaine avant le catalogue
 
@@ -68,9 +68,8 @@ Index : `docs/backlog.md`. Pas de `tasks/todo.md` dupliqué.
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
-| Fork Mini-POS trop chargé (licence, barcode) | Med | Nettoyer E0-S1 avant toute feature |
+| Code Mini-POS trop chargé (licence, barcode) | Med | Nettoyer E0-S1 avant toute feature |
 | Accents / noms locaux mal transcrits | High | Test J1, keyterms, mode guidé, boutons |
-| Remote GitHub pas prêt | Low | Backlog local 2 h, issues après le fork |
 | Stock Mini-POS mutable vs événements PRD | High | ADR 0001, tests de dérivation dès E0-S4 |
 
 ## Open Questions (PRD §10, à trancher avant J2)
@@ -83,4 +82,4 @@ Index : `docs/backlog.md`. Pas de `tasks/todo.md` dupliqué.
 
 ## Next skill after this plan
 
-Dès le fork : invoquer **`to-tickets`** pour publier E0 sur GitHub, puis **`implement`** / **`incremental-implementation`** sur E0-S1.
+Invoquer **`to-tickets`** pour publier E0 sur GitHub, puis **`implement`** / **`incremental-implementation`** sur E0-S1.

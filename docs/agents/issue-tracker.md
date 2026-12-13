@@ -2,7 +2,7 @@
 
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 
-**Statut (13 déc. 2026) :** le remote n’est pas encore branché. Le dépôt sera un fork (probablement Mini-POS). Ne pas lancer `gh issue create` tant que `gh repo view` ne pointe pas sur **notre** fork. En attendant, écrire le backlog dans `docs/backlog.md` et le plan dans `tasks/plan.md`.
+**Dépôt :** [AresGn/MaBoutique](https://github.com/AresGn/MaBoutique) (dépôt neuf, pas un fork). Les issues et les jalons se publient ici. `docs/backlog.md` reste l’historique du cadrage ; une fois publiées, les issues font foi.
 
 ## Conventions
 
@@ -34,11 +34,11 @@ GitHub shares one number space across issues and PRs, so a bare `#42` may be eit
 
 ## When a skill says "publish to the issue tracker"
 
-Create a GitHub issue **only if** `gh repo view --json nameWithOwner` returns our fork. Otherwise append the ticket to `docs/backlog.md`.
+Create a GitHub issue in `AresGn/MaBoutique` (check with `gh repo view --json nameWithOwner`).
 
 ## When a skill says "fetch the relevant ticket"
 
-Read it as in **Read an issue** above. If the remote n’existe pas encore, lire `docs/backlog.md`.
+Read it as in **Read an issue** above.
 
 ## Wayfinding operations
 
