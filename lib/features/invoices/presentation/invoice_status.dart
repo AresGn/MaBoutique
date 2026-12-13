@@ -6,19 +6,18 @@ import '../../../core/models/app_models.dart';
 /// invoice details and the reports history.
 String invoiceStatusLabel(
   SaleStatus status, {
-  required bool arabic,
   bool isReturnDocument = false,
 }) {
-  if (isReturnDocument) return arabic ? 'فاتورة مرتجع' : 'Return';
+  if (isReturnDocument) return 'Retour';
   switch (status) {
     case SaleStatus.completed:
-      return arabic ? 'مكتملة' : 'Completed';
+      return 'Terminée';
     case SaleStatus.partiallyReturned:
-      return arabic ? 'مرتجع جزئي' : 'Partly returned';
+      return 'Rendue en partie';
     case SaleStatus.returned:
-      return arabic ? 'مرتجعة' : 'Returned';
+      return 'Rendue';
     case SaleStatus.cancelled:
-      return arabic ? 'ملغاة' : 'Cancelled';
+      return 'Annulée';
   }
 }
 

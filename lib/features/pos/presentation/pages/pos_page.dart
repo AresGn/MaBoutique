@@ -29,10 +29,6 @@ class PosPage extends StatelessWidget {
         salesRepository: deps.salesRepository,
         settingsRepository: deps.settingsRepository,
         partyRepository: deps.partyRepository,
-        scannerService: deps.barcodeScannerService,
-        receiptPdfService: deps.receiptPdfService,
-        bluetoothPrinterService: deps.bluetoothPrinterService,
-        currentUserName: () => deps.appCubit.state.session?.userName,
       )..load(),
       child: const _PosView(),
     );
@@ -56,12 +52,6 @@ class _PosView extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
             title: Text(l10n.tr('pos')),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.qr_code_scanner),
-                onPressed: () => context.read<PosCubit>().scanAndAdd(),
-              ),
-            ],
           ),
           body: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -127,7 +117,7 @@ class _PosView extends StatelessWidget {
                               child: _CartPane(
                                 state: state,
                                 currency: appState.settings.currency,
-                                isAdmin: appState.session?.role == UserRole.admin,
+                                isAdmin: true,
                               ),
                             ),
                           ],
@@ -150,7 +140,7 @@ class _PosView extends StatelessWidget {
                             child: _CartPane(
                               state: state,
                               currency: appState.settings.currency,
-                              isAdmin: appState.session?.role == UserRole.admin,
+                              isAdmin: true,
                             ),
                           ),
                         ],
@@ -484,28 +474,6 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                           spacing: AppSpacing.xs,
                           runSpacing: AppSpacing.xs,
                           children: [
-                            OutlinedButton.icon(
-                              onPressed: state.receiptProcessing
-                                  ? null
-                                  : () => context.read<PosCubit>().printLastReceipt(),
-                              icon: const Icon(Icons.print_outlined),
-                              label: Text(context.l10n.tr('printReceipt')),
-                            ),
-                            if (context.watch<AppCubit>().state.settings.printerMacAddress != null)
-                              OutlinedButton.icon(
-                                onPressed: state.receiptProcessing
-                                    ? null
-                                    : () => context.read<PosCubit>().printLastReceiptViaBluetooth(),
-                                icon: const Icon(Icons.bluetooth),
-                                label: Text(context.l10n.tr('printViaBluetooth')),
-                              ),
-                            OutlinedButton.icon(
-                              onPressed: state.receiptProcessing
-                                  ? null
-                                  : () => context.read<PosCubit>().shareLastReceipt(),
-                              icon: const Icon(Icons.share_outlined),
-                              label: Text(context.l10n.tr('sharePdf')),
-                            ),
                             FilledButton.tonalIcon(
                               onPressed: () => context.read<PosCubit>().newSale(),
                               icon: const Icon(Icons.add_shopping_cart),
@@ -513,10 +481,6 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                             ),
                           ],
                         ),
-                        if (state.receiptProcessing) ...[
-                          const SizedBox(height: AppSpacing.xs),
-                          const LinearProgressIndicator(),
-                        ],
                       ],
                     ),
                   ),

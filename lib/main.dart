@@ -8,7 +8,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     final dependencies = await AppDependencies.create();
-    runApp(MiniPosRoot(dependencies: dependencies));
+    runApp(MaBoutiqueRoot(dependencies: dependencies));
   } catch (e) {
     runApp(RecoveryApp(error: e));
   }

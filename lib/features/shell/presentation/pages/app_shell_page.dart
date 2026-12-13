@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../app/app_scope.dart';
-import '../../../../app/theme/app_theme.dart';
 import '../../../../core/l10n/app_localizations.dart';
-import '../../../../core/models/app_models.dart';
-import '../../../../core/state/app_cubit.dart';
 
 class AppShellPage extends StatelessWidget {
   const AppShellPage({
@@ -21,19 +16,12 @@ class AppShellPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final isAdmin = context.watch<AppCubit>().state.session?.role == UserRole.admin;
-
-    // Admin sees every tab; a cashier only sells and works with invoices.
     final tabs = <_Tab>[
       _Tab('/pos', Icons.point_of_sale, l10n.tr('pos')),
-      _Tab('/invoices', Icons.receipt_long_outlined, l10n.isArabic ? 'الفواتير' : 'Invoices'),
-      if (isAdmin) _Tab('/products', Icons.inventory_2_outlined, l10n.tr('products')),
-      if (isAdmin) _Tab('/reports', Icons.assessment_outlined, l10n.tr('reports')),
-      _Tab(
-        '/settings',
-        isAdmin ? Icons.settings_outlined : Icons.person_outline,
-        isAdmin ? l10n.tr('settings') : (l10n.isArabic ? 'حسابي' : 'Account'),
-      ),
+      _Tab('/invoices', Icons.receipt_long_outlined, l10n.tr('invoices')),
+      _Tab('/products', Icons.inventory_2_outlined, l10n.tr('products')),
+      _Tab('/reports', Icons.assessment_outlined, l10n.tr('reports')),
+      _Tab('/settings', Icons.settings_outlined, l10n.tr('settings')),
     ];
 
     var currentIndex = 0;
@@ -48,25 +36,6 @@ class AppShellPage extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            ListenableBuilder(
-              listenable: AppScope.of(context).licenseService,
-              builder: (context, _) {
-                if (AppScope.of(context).licenseService.full) return const SizedBox.shrink();
-                final scheme = Theme.of(context).colorScheme;
-                return Container(
-                  width: double.infinity,
-                  color: scheme.secondaryContainer,
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
-                  child: Text(
-                    l10n.isArabic
-                        ? 'نسخة تجريبية محدودة — للتفعيل تواصل مع المطوّر'
-                        : 'Limited trial version — contact the developer to activate',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: scheme.onSecondaryContainer, fontSize: 12),
-                  ),
-                );
-              },
-            ),
             Expanded(child: child),
           ],
         ),

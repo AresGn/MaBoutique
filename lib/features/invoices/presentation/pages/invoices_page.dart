@@ -95,26 +95,25 @@ class _InvoicesPageState extends State<InvoicesPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final ar = l10n.isArabic;
     final settings = context.watch<AppCubit>().state.settings;
     final rows = _visible;
 
     String filterLabel(_InvoiceTypeFilter f) {
       switch (f) {
         case _InvoiceTypeFilter.all:
-          return ar ? 'الكل' : 'All';
+          return 'All';
         case _InvoiceTypeFilter.sales:
-          return ar ? 'مبيعات' : 'Sales';
+          return 'Sales';
         case _InvoiceTypeFilter.returns:
-          return ar ? 'مرتجعات' : 'Returns';
+          return 'Returns';
         case _InvoiceTypeFilter.cancelled:
-          return ar ? 'ملغاة' : 'Cancelled';
+          return 'Cancelled';
       }
     }
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(ar ? 'الفواتير' : 'Invoices'),
+        title: Text(l10n.tr('invoices')),
         actions: [
           IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
         ],
@@ -129,7 +128,7 @@ class _InvoicesPageState extends State<InvoicesPage> {
               onSubmitted: (_) => _load(),
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                hintText: ar ? 'ابحث برقم الفاتورة أو اسم الزبون' : 'Search invoice no. or customer',
+                hintText: 'Search invoice no. or customer',
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.clear),
                   onPressed: () {
@@ -165,13 +164,13 @@ class _InvoicesPageState extends State<InvoicesPage> {
                 : _error != null
                     ? EmptyState(message: _error!)
                     : rows.isEmpty
-                        ? EmptyState(message: ar ? 'لا توجد فواتير' : 'No invoices')
+                        ? EmptyState(message: 'No invoices')
                         : RefreshIndicator(
                             onRefresh: _load,
                             child: ListView.separated(
                               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                               itemCount: rows.length,
-                              separatorBuilder: (_, __) => const Divider(height: 1),
+                              separatorBuilder: (_, _) => const Divider(height: 1),
                               itemBuilder: (context, index) {
                                 final invoice = rows[index];
                                 final name = (invoice.customerName ?? '').trim();
@@ -199,7 +198,6 @@ class _InvoicesPageState extends State<InvoicesPage> {
                                       StatusChip(
                                         label: invoiceStatusLabel(
                                           invoice.status,
-                                          arabic: ar,
                                           isReturnDocument: invoice.isReturnDocument,
                                         ),
                                         color: invoiceStatusColor(

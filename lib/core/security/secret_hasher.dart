@@ -78,13 +78,13 @@ class SecretPolicy {
   static String? check(String secret, {required bool isAdmin}) {
     final s = secret.trim();
     if (isAdmin && s.length < 6) {
-      return 'كلمة المرور 6 خانات على الأقل / Password needs at least 6 characters';
+      return 'Le mot de passe doit avoir au moins 6 caractères';
     }
     if (!isAdmin && s.length < 4) {
-      return 'الرمز السري 4 خانات على الأقل / PIN needs at least 4 characters';
+      return 'Le code PIN doit avoir au moins 4 chiffres';
     }
     if (_weak.contains(s.toLowerCase())) {
-      return 'هذه كلمة مرور ضعيفة ومعروفة، اختر غيرها / This secret is too common, choose another';
+      return 'Ce code est trop courant, choisissez-en un autre';
     }
     return null;
   }

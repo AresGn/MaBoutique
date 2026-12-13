@@ -4,8 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/models/app_models.dart';
-import '../../../../core/services/bluetooth_printer_service.dart';
-import '../../../../core/services/receipt_pdf_service.dart';
 import '../../../../domain/entities/app_entities.dart';
 import '../../../../domain/repositories/repositories.dart';
 
@@ -93,15 +91,9 @@ class InvoiceDetailState extends Equatable {
 class InvoiceDetailCubit extends Cubit<InvoiceDetailState> {
   InvoiceDetailCubit(
     this._salesRepository,
-    this._settingsRepository,
-    this._receiptPdfService,
-    this._bluetoothPrinterService,
   ) : super(const InvoiceDetailState());
 
   final SalesRepository _salesRepository;
-  final SettingsRepository _settingsRepository;
-  final ReceiptPdfService _receiptPdfService;
-  final BluetoothPrinterService _bluetoothPrinterService;
 
   Future<void> load(int saleId) async {
     emit(
@@ -192,58 +184,4 @@ class InvoiceDetailCubit extends Cubit<InvoiceDetailState> {
 
   /// Builds the PDF of this invoice (or return document) and then either
   /// opens the share sheet (WhatsApp, email…) or the print dialog.
-  Future<void> sendReceipt({required bool share}) async {
-    final detail = state.detail;
-    if (detail == null) return;
-
-    emit(state.copyWith(working: true, clearError: true, clearInfo: true));
-    try {
-      final settings = await _settingsRepository.getSettings();
-      final file = await _receiptPdfService.generateReceipt(
-        sale: detail.sale,
-        items: detail.items,
-        storeName: settings.storeName,
-        storePhone: settings.storePhone,
-        header: settings.receiptHeader,
-        footer: settings.receiptFooter,
-        currency: settings.currency,
-        // Use the rate the invoice was made with, not today's rate.
-        exchangeRate: detail.sale.exchangeRateAtSale,
-        taxEnabled: settings.taxEnabled,
-        languageCode: settings.language,
-        paperWidthMm: settings.printerPaperWidthMm,
-      );
-      if (share) {
-        await _receiptPdfService.sharePdf(file);
-        emit(state.copyWith(working: false));
-        return;
-      }
-
-      // Print: the paired Bluetooth printer when one is set; if it is off or
-      // refuses, fall back to the phone's normal print dialog.
-      var printed = false;
-      final mac = settings.printerMacAddress;
-      if (mac != null && mac.isNotEmpty) {
-        try {
-          final connected = await _bluetoothPrinterService.connect(mac);
-          if (connected) {
-            printed = await _bluetoothPrinterService.printPdf(
-              file,
-              paperWidthMm: settings.printerPaperWidthMm,
-            );
-          }
-        } catch (_) {
-          printed = false;
-        }
-      }
-      if (!printed) {
-        await _receiptPdfService.printPdf(file);
-      }
-      emit(state.copyWith(working: false));
-    } on AppException catch (e) {
-      emit(state.copyWith(working: false, error: e.message));
-    } catch (e) {
-      emit(state.copyWith(working: false, error: e.toString()));
-    }
-  }
 }

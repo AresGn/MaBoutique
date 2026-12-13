@@ -86,7 +86,7 @@ class CartItemTile extends StatelessWidget {
                   ),
                   if (!item.isFree)
                     Tooltip(
-                      message: context.l10n.isArabic ? 'بضاعة مجانية' : 'Free goods',
+                      message: 'Free goods',
                       child: OutlinedButton(
                         onPressed: onFree,
                         style: OutlinedButton.styleFrom(
@@ -98,7 +98,7 @@ class CartItemTile extends StatelessWidget {
                     ),
                   if (item.isFree)
                     Text(
-                      context.l10n.isArabic ? 'بضاعة مجانية' : 'Free goods',
+                      'Free goods',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   if (!item.isFree)

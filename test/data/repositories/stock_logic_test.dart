@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mini_pos_inventory/core/models/app_models.dart';
+import 'package:ma_boutique/core/models/app_models.dart';
 
 int applyStockMovementQty({
   required int currentQty,

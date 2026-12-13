@@ -1,7 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-enum UserRole { admin, cashier }
-
 enum StockMovementType { add, remove, adjust, purchase, sale, returnSale }
 
 enum PaymentMethod { cash, card, split }
@@ -50,24 +48,6 @@ extension SaleStatusX on SaleStatus {
   }
 }
 
-extension UserRoleX on UserRole {
-  String get value {
-    switch (this) {
-      case UserRole.admin:
-        return 'admin';
-      case UserRole.cashier:
-        return 'cashier';
-    }
-  }
-
-  static UserRole fromValue(String value) {
-    return UserRole.values.firstWhere(
-      (role) => role.value == value,
-      orElse: () => UserRole.cashier,
-    );
-  }
-}
-
 extension StockMovementTypeX on StockMovementType {
   String get value {
     switch (this) {
@@ -107,12 +87,7 @@ class AppSettingsModel extends Equatable {
     required this.receiptFooter,
     required this.language,
     required this.allowNegativeStock,
-    required this.cashierPin,
-    required this.adminPassword,
     this.lastReportReset,
-    this.printerMacAddress,
-    this.printerName,
-    this.printerPaperWidthMm = '80',
   });
 
   final String storeName;
@@ -126,12 +101,7 @@ class AppSettingsModel extends Equatable {
   final String receiptFooter;
   final String language;
   final bool allowNegativeStock;
-  final String cashierPin;
-  final String adminPassword;
   final DateTime? lastReportReset;
-  final String? printerMacAddress;
-  final String? printerName;
-  final String printerPaperWidthMm;
 
   AppSettingsModel copyWith({
     String? storeName,
@@ -146,12 +116,7 @@ class AppSettingsModel extends Equatable {
     String? receiptFooter,
     String? language,
     bool? allowNegativeStock,
-    String? cashierPin,
-    String? adminPassword,
     DateTime? lastReportReset,
-    String? printerMacAddress,
-    String? printerName,
-    String? printerPaperWidthMm,
   }) {
     return AppSettingsModel(
       storeName: storeName ?? this.storeName,
@@ -165,33 +130,23 @@ class AppSettingsModel extends Equatable {
       receiptFooter: receiptFooter ?? this.receiptFooter,
       language: language ?? this.language,
       allowNegativeStock: allowNegativeStock ?? this.allowNegativeStock,
-      cashierPin: cashierPin ?? this.cashierPin,
-      adminPassword: adminPassword ?? this.adminPassword,
       lastReportReset: lastReportReset ?? this.lastReportReset,
-      printerMacAddress: printerMacAddress ?? this.printerMacAddress,
-      printerName: printerName ?? this.printerName,
-      printerPaperWidthMm: printerPaperWidthMm ?? this.printerPaperWidthMm,
     );
   }
 
   static const fallback = AppSettingsModel(
-    storeName: 'Mini Store',
+    storeName: 'Ma Boutique',
     storePhone: null,
-    currency: 'USD',
+    currency: 'FCFA',
     secondaryCurrencyCode: 'LBP',
     exchangeRate: 89000,
     taxEnabled: false,
     taxRate: 0.11,
     receiptHeader: 'Thank you!',
     receiptFooter: 'Visit us again',
-    language: 'en',
+    language: 'fr',
     allowNegativeStock: false,
-    cashierPin: '1234',
-    adminPassword: 'admin123',
     lastReportReset: null,
-    printerMacAddress: null,
-    printerName: null,
-    printerPaperWidthMm: '80',
   );
 
   @override
@@ -207,12 +162,7 @@ class AppSettingsModel extends Equatable {
         receiptFooter,
         language,
         allowNegativeStock,
-        cashierPin,
-        adminPassword,
         lastReportReset,
-        printerMacAddress,
-        printerName,
-        printerPaperWidthMm,
       ];
 }
 
@@ -348,17 +298,6 @@ class CustomerModel extends Equatable {
 
   @override
   List<Object?> get props => [id, name, phone, notes, balance];
-}
-
-class SupplierModel extends Equatable {
-  const SupplierModel({required this.id, required this.name, this.phone});
-
-  final int id;
-  final String name;
-  final String? phone;
-
-  @override
-  List<Object?> get props => [id, name, phone];
 }
 
 class InvoiceFilter extends Equatable {

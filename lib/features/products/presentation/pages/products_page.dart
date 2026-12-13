@@ -40,7 +40,6 @@ class _ProductsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final appState = context.watch<AppCubit>().state;
-    final isAdmin = appState.session?.role == UserRole.admin;
 
     return BlocBuilder<ProductsCubit, ProductsState>(
       builder: (context, state) {
@@ -48,21 +47,18 @@ class _ProductsView extends StatelessWidget {
           appBar: AppBar(
             title: Text(l10n.tr('products')),
             actions: [
-              if (isAdmin)
-                IconButton(
-                  tooltip: 'إدارة الأقسام',
+              IconButton(
+                  tooltip: 'Catégories',
                   onPressed: () => _showCategoryManager(context),
                   icon: const Icon(Icons.category_outlined),
                 ),
             ],
           ),
-          floatingActionButton: isAdmin
-              ? FloatingActionButton.extended(
-                  onPressed: () => _showProductEditor(context),
-                  icon: const Icon(Icons.add),
-                  label: Text(l10n.tr('addProduct')),
-                )
-              : null,
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => _showProductEditor(context),
+            icon: const Icon(Icons.add),
+            label: Text(l10n.tr('addProduct')),
+          ),
           body: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
@@ -119,14 +115,9 @@ class _ProductsView extends StatelessWidget {
                           product: product,
                           currency: appState.settings.currency,
                           exchangeRate: appState.settings.exchangeRate,
-                          isAdmin: isAdmin,
                           onEdit: () => _showProductEditor(context, existing: product),
                           onStockAction: () => _showStockActionSheet(context, product),
                         );
-                        if (!isAdmin) {
-                          return tile;
-                        }
-
                         return Dismissible(
                           key: ValueKey('product_${product.id}'),
                           direction: DismissDirection.endToStart,
@@ -209,12 +200,12 @@ class _ProductsView extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('إدارة الأقسام', style: Theme.of(blocContext).textTheme.titleLarge),
+                      Text('Catégories', style: Theme.of(blocContext).textTheme.titleLarge),
                       const SizedBox(height: AppSpacing.md),
                       if (state.categories.isEmpty)
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
-                          child: Text('لا توجد أقسام بعد'),
+                          child: Text('Aucune catégorie'),
                         )
                       else
                         ...state.categories.map(
@@ -230,16 +221,16 @@ class _ProductsView extends StatelessWidget {
                                 final confirmed = await showDialog<bool>(
                                   context: blocContext,
                                   builder: (ctx) => AlertDialog(
-                                    title: const Text('حذف القسم'),
-                                    content: Text('هل تريد حذف "${c.name}"؟'),
+                                    title: const Text('Supprimer la catégorie'),
+                                    content: Text('Supprimer « ${c.name} » ?'),
                                     actions: [
                                       TextButton(
                                         onPressed: () => Navigator.of(ctx).pop(false),
-                                        child: const Text('إلغاء'),
+                                        child: const Text('Annuler'),
                                       ),
                                       FilledButton(
                                         onPressed: () => Navigator.of(ctx).pop(true),
-                                        child: const Text('حذف'),
+                                        child: const Text('Supprimer'),
                                       ),
                                     ],
                                   ),
@@ -261,7 +252,7 @@ class _ProductsView extends StatelessWidget {
                           Expanded(
                             child: AppTextField(
                               controller: newCategoryController,
-                              label: 'اسم القسم الجديد',
+                              label: 'Nouvelle catégorie',
                             ),
                           ),
                           const SizedBox(width: AppSpacing.sm),
@@ -270,7 +261,7 @@ class _ProductsView extends StatelessWidget {
                               await cubit.saveCategory(newCategoryController.text);
                               newCategoryController.clear();
                             },
-                            child: const Text('إضافة'),
+                            child: const Text('Ajouter'),
                           ),
                         ],
                       ),
@@ -292,13 +283,13 @@ class _ProductsView extends StatelessWidget {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('قسم جديد'),
-        content: AppTextField(controller: controller, label: 'اسم القسم'),
+        title: const Text('Nouvelle catégorie'),
+        content: AppTextField(controller: controller, label: 'Nom de la catégorie'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Annuler')),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
-            child: const Text('إضافة'),
+            child: const Text('Ajouter'),
           ),
         ],
       ),
@@ -316,7 +307,7 @@ class _ProductsView extends StatelessWidget {
     final currency = appState.settings.currency;
     final exchangeRate = appState.settings.exchangeRate;
 
-    // الأسعار المخزّنة بقاعدة البيانات دايمًا بالدولار — بنعرضها هون بالعملة الحالية
+    // Prix stockés dans la monnaie de stockage, affichés dans la monnaie courante.
     final existingCostDisplay = existing != null
         ? (currency == 'LBP' ? existing.cost * exchangeRate : existing.cost)
         : 0.0;
@@ -326,7 +317,6 @@ class _ProductsView extends StatelessWidget {
 
     final name = TextEditingController(text: existing?.name ?? '');
     final sku = TextEditingController(text: existing?.sku ?? '');
-    final barcode = TextEditingController(text: existing?.barcode ?? '');
     final cost = TextEditingController(
       text: existing == null
           ? '0.00'
@@ -485,21 +475,6 @@ class _ProductsView extends StatelessWidget {
                     const SizedBox(height: AppSpacing.sm),
                     AppTextField(controller: sku, label: 'SKU'),
                     const SizedBox(height: AppSpacing.sm),
-                    AppTextField(
-                      controller: barcode,
-                      label: 'Barcode',
-                      suffixIcon: IconButton(
-                        icon: const Icon(Icons.camera_alt_outlined),
-                        tooltip: 'Scan barcode',
-                        onPressed: () async {
-                          final scanned = await AppScope.of(context).barcodeScannerService.scanBarcode();
-                          if (scanned != null && scanned.trim().isNotEmpty) {
-                            barcode.text = scanned.trim();
-                          }
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
                     AppDropdown<int?>(
                       label: context.l10n.tr('fieldCategory'),
                       value: categoryId,
@@ -581,7 +556,7 @@ class _ProductsView extends StatelessWidget {
                       onPressed: () async {
                         final enteredCost = double.tryParse(cost.text.trim()) ?? 0;
                         final enteredPrice = double.tryParse(price.text.trim()) ?? 0;
-                        // نحوّل المدخل من العملة الحالية للدولار قبل التخزين
+                        // Convertit la saisie vers la monnaie de stockage avant enregistrement.
                         final costInUsd = AppFormatters.toUsd(
                           enteredCost,
                           currency: currency,
@@ -596,7 +571,7 @@ class _ProductsView extends StatelessWidget {
                           id: existing?.id,
                           name: name.text.trim(),
                           sku: sku.text.trim(),
-                          barcode: barcode.text.trim().isEmpty ? null : barcode.text.trim(),
+                          barcode: existing?.barcode,
                           categoryId: categoryId,
                           cost: costInUsd,
                           price: priceInUsd,
@@ -731,7 +706,6 @@ class _ProductListTile extends StatelessWidget {
     required this.product,
     required this.currency,
     required this.exchangeRate,
-    required this.isAdmin,
     required this.onEdit,
     required this.onStockAction,
   });
@@ -739,7 +713,6 @@ class _ProductListTile extends StatelessWidget {
   final ProductView product;
   final String currency;
   final double exchangeRate;
-  final bool isAdmin;
   final VoidCallback onEdit;
   final VoidCallback onStockAction;
 
@@ -768,7 +741,7 @@ class _ProductListTile extends StatelessWidget {
             ),
           ],
         ),
-        onTap: isAdmin ? onEdit : null,
+        onTap: onEdit,
         onLongPress: onStockAction,
       ),
     );

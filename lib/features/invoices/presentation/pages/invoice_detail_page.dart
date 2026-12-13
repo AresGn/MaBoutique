@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/l10n/app_localizations.dart';
-import '../../../../core/models/app_models.dart';
 import '../../../../core/state/app_cubit.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/cards.dart';
@@ -23,9 +22,6 @@ class InvoiceDetailPage extends StatelessWidget {
     return BlocProvider(
       create: (_) => InvoiceDetailCubit(
         deps.salesRepository,
-        deps.settingsRepository,
-        deps.receiptPdfService,
-        deps.bluetoothPrinterService,
       )..load(saleId),
       child: const _InvoiceDetailView(),
     );
@@ -41,7 +37,6 @@ class _InvoiceDetailView extends StatelessWidget {
     required String message,
     required String confirmLabel,
   }) async {
-    final ar = context.l10n.isArabic;
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -50,7 +45,7 @@ class _InvoiceDetailView extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(ar ? 'رجوع' : 'Back'),
+            child: Text('Back'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -65,10 +60,8 @@ class _InvoiceDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final ar = l10n.isArabic;
     final appState = context.watch<AppCubit>().state;
     final settings = appState.settings;
-    final isAdmin = appState.session?.role == UserRole.admin;
 
     return BlocBuilder<InvoiceDetailCubit, InvoiceDetailState>(
       builder: (context, state) {
@@ -113,7 +106,7 @@ class _InvoiceDetailView extends StatelessWidget {
                     ),
                   ),
                   StatusChip(
-                    label: invoiceStatusLabel(sale.status, arabic: ar, isReturnDocument: isReturnDoc),
+                    label: invoiceStatusLabel(sale.status, isReturnDocument: isReturnDoc),
                     color: invoiceStatusColor(sale.status, isReturnDocument: isReturnDoc),
                   ),
                 ],
@@ -124,7 +117,7 @@ class _InvoiceDetailView extends StatelessWidget {
               const SizedBox(height: AppSpacing.xs),
               Text('${l10n.tr('customerName')}: $customerLabel'),
               if ((sale.cashierName ?? '').isNotEmpty)
-                Text('${ar ? 'أمين الصندوق' : 'Cashier'}: ${sale.cashierName}'),
+                Text('${'Cashier'}: ${sale.cashierName}'),
               const SizedBox(height: AppSpacing.md),
               Card(
                 child: Padding(
@@ -158,7 +151,7 @@ class _InvoiceDetailView extends StatelessWidget {
                           final returned = detail.returnedQtyByItemId[item.id] ?? 0;
                           final maxQty = detail.returnableQty(item).clamp(0, item.qty);
                           final returnQty = state.returnQtyByItemId[item.id] ?? 0;
-                          final showReturnControls = isAdmin && state.isReturnable && maxQty > 0;
+                          final showReturnControls = state.isReturnable && maxQty > 0;
 
                           return Padding(
                             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -206,7 +199,7 @@ class _InvoiceDetailView extends StatelessWidget {
                                   Padding(
                                     padding: const EdgeInsets.only(top: 2),
                                     child: Text(
-                                      ar ? 'تم إرجاع $returned من ${item.qty}' : 'Returned $returned of ${item.qty}',
+                                      'Returned $returned of ${item.qty}',
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodySmall
@@ -271,44 +264,22 @@ class _InvoiceDetailView extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.md),
 
-              // Send / print: available to every role.
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: busy ? null : () => cubit.sendReceipt(share: true),
-                      icon: const Icon(Icons.share),
-                      label: Text(ar ? 'إرسال' : 'Send'),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: busy ? null : () => cubit.sendReceipt(share: false),
-                      icon: const Icon(Icons.print),
-                      label: Text(ar ? 'طباعة' : 'Print'),
-                    ),
-                  ),
-                ],
-              ),
               if (state.working) ...[
                 const SizedBox(height: AppSpacing.sm),
                 const LinearProgressIndicator(),
               ],
 
               // Return + cancel: admin only.
-              if (isAdmin && state.isReturnable) ...[
+              if (state.isReturnable) ...[
                 const SizedBox(height: AppSpacing.md),
                 FilledButton.icon(
                   onPressed: state.canReturn && !busy
                       ? () async {
                           final ok = await _confirm(
                             context,
-                            title: ar ? 'تأكيد المرتجع' : 'Confirm return',
-                            message: ar
-                                ? 'ستُعاد الأصناف المحددة إلى المخزون وتُخصم من المبيعات والأرباح.'
-                                : 'The selected items go back to stock and are deducted from sales and profit.',
-                            confirmLabel: ar ? 'تأكيد' : 'Confirm',
+                            title: 'Confirm return',
+                            message: 'The selected items go back to stock and are deducted from sales and profit.',
+                            confirmLabel: 'Confirm',
                           );
                           if (ok) await cubit.submitReturn();
                         }
@@ -317,7 +288,7 @@ class _InvoiceDetailView extends StatelessWidget {
                   label: Text(state.returning ? l10n.tr('processingReturn') : l10n.tr('returnSelectedItems')),
                 ),
               ],
-              if (isAdmin && state.isCancellable) ...[
+              if (state.isCancellable) ...[
                 const SizedBox(height: AppSpacing.sm),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
@@ -328,23 +299,14 @@ class _InvoiceDetailView extends StatelessWidget {
                       : () async {
                           final ok = await _confirm(
                             context,
-                            title: ar ? 'إلغاء الفاتورة' : 'Cancel invoice',
-                            message: ar
-                                ? 'ستُلغى الفاتورة كاملةً وتُعاد جميع الأصناف إلى المخزون ولن تُحتسب في التقارير.'
-                                : 'The whole invoice is voided, all items go back to stock and it no longer counts in reports.',
-                            confirmLabel: ar ? 'إلغاء الفاتورة' : 'Cancel invoice',
+                            title: 'Cancel invoice',
+                            message: 'The whole invoice is voided, all items go back to stock and it no longer counts in reports.',
+                            confirmLabel: 'Cancel invoice',
                           );
                           if (ok) await cubit.cancelInvoice();
                         },
                   icon: const Icon(Icons.cancel_outlined),
-                  label: Text(ar ? 'إلغاء الفاتورة' : 'Cancel invoice'),
-                ),
-              ],
-              if (!isAdmin && !isReturnDoc && state.isReturnable) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  ar ? 'المرتجع والإلغاء من صلاحية المدير فقط.' : 'Returns and cancellation need an admin.',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  label: Text('Cancel invoice'),
                 ),
               ],
               if (state.lastReturnInvoice != null) ...[
@@ -357,7 +319,7 @@ class _InvoiceDetailView extends StatelessWidget {
               if (state.info == 'cancelled') ...[
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  ar ? 'تم إلغاء الفاتورة وإعادة المخزون.' : 'Invoice cancelled and stock restored.',
+                  'Invoice cancelled and stock restored.',
                   style: TextStyle(color: Theme.of(context).colorScheme.primary),
                 ),
               ],

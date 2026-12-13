@@ -9,7 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/security/secret_hasher.dart';
 import '../../core/security/sync_crypto.dart';
 import '../local/db/app_database.dart';
-import '../local/db/secure_connection.dart';
+import '../local/db/connection.dart';
 
 class BackupException implements Exception {
   const BackupException(this.code);
@@ -18,7 +18,8 @@ class BackupException implements Exception {
   String toString() => code;
 }
 
-/// Password-protected backup of the whole shop database (`.qbackup`).
+/// Sauvegarde protégée par mot de passe de toute la base (`.mbackup`).
+/// Les photos et audios s'y ajouteront avec E7-S2.
 ///
 /// A backup can be restored on any phone with the same password. Restoring
 /// only stages the file; the swap happens the next time the app opens, before
@@ -36,22 +37,10 @@ class BackupService {
   Future<File> createBackup(String password) async {
     if (password.length < 6) throw const BackupException('SHORT_PASSWORD');
     final dir = await getTemporaryDirectory();
-    final plain = File(p.join(dir.path, 'qs_backup_${DateTime.now().millisecondsSinceEpoch}.sqlite'));
+    final plain = File(p.join(dir.path, 'mb_backup_${DateTime.now().millisecondsSinceEpoch}.sqlite'));
     try {
       if (plain.existsSync()) plain.deleteSync();
-      final versionRow = await _db.customSelect('PRAGMA user_version').getSingle();
-      final version = versionRow.read<int>('user_version');
-      if (DbSecurity.cipherAvailable) {
-        await _db.customStatement("ATTACH DATABASE '${plain.path}' AS backup KEY ''");
-        try {
-          await _db.customSelect("SELECT sqlcipher_export('backup')").get();
-          await _db.customStatement('PRAGMA backup.user_version = $version');
-        } finally {
-          await _db.customStatement('DETACH DATABASE backup');
-        }
-      } else {
-        await _db.customStatement("VACUUM INTO '${plain.path}'");
-      }
+      await _db.customStatement("VACUUM INTO '${plain.path}'");
 
       final bytes = await plain.readAsBytes();
       final salt = SecretHasher.randomBytes(16);
@@ -63,7 +52,7 @@ class BackupService {
       final now = DateTime.now();
       String two(int n) => n.toString().padLeft(2, '0');
       final stamp = '${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}';
-      final out = File(p.join(dir.path, 'quickstock_backup_$stamp.qbackup'));
+      final out = File(p.join(dir.path, 'ma_boutique_$stamp.mbackup'));
       final builder = BytesBuilder()
         ..add(_magic)
         ..add(salt)
@@ -105,7 +94,7 @@ class BackupService {
     for (var i = 0; i < _sqliteHeader.length; i++) {
       if (plain[i] != _sqliteHeader[i]) throw const BackupException('NOT_A_BACKUP');
     }
-    final pending = await DbSecurity.pendingRestoreFile();
+    final pending = await DbFiles.pendingRestoreFile();
     await pending.writeAsBytes(plain, flush: true);
   }
 }

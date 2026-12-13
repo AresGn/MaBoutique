@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/l10n/app_localizations.dart';
-import '../../../../core/models/app_models.dart';
 import '../../../../core/state/app_cubit.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/cards.dart';
@@ -25,8 +24,6 @@ class ReportsPage extends StatelessWidget {
         final cubit = ReportsCubit(
           reportsRepository: deps.reportsRepository,
           salesRepository: deps.salesRepository,
-          exportService: deps.fileExportService,
-          bluetoothPrinterService: deps.bluetoothPrinterService,
         );
         if (settings.lastReportReset != null) {
           cubit.applyResetSince(settings.lastReportReset!);
@@ -143,96 +140,6 @@ class _ReportsView extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(context.l10n.tr('exports'), style: Theme.of(context).textTheme.titleMedium),
-                        const SizedBox(height: AppSpacing.sm),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: FilledButton.icon(
-                                onPressed: state.loading
-                                    ? null
-                                    : () => context.read<ReportsCubit>().exportSalesCsv(),
-                                icon: const Icon(Icons.table_view_outlined),
-                                label: Text(l10n.tr('exportSalesCsv')),
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: state.loading
-                                    ? null
-                                    : () => context.read<ReportsCubit>().exportInventoryCsv(),
-                                icon: const Icon(Icons.inventory_2_outlined),
-                                label: Text(l10n.tr('exportInventoryCsv')),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: FilledButton.icon(
-                                onPressed: state.loading
-                                    ? null
-                                    : () {
-                                        final settings = context.read<AppCubit>().state.settings;
-                                        context.read<ReportsCubit>().printPeriodReport(
-                                              storeName: settings.storeName,
-                                              currency: settings.currency,
-                                              exchangeRate: settings.exchangeRate,
-                                              languageCode: settings.language,
-                                            );
-                                      },
-                                icon: const Icon(Icons.print_outlined),
-                                label: Text(l10n.tr('printPeriodReport')),
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: state.loading
-                                    ? null
-                                    : () {
-                                        final settings = context.read<AppCubit>().state.settings;
-                                        context.read<ReportsCubit>().printPeriodReport(
-                                              storeName: settings.storeName,
-                                              currency: settings.currency,
-                                              exchangeRate: settings.exchangeRate,
-                                              languageCode: settings.language,
-                                              share: true,
-                                            );
-                                      },
-                                icon: const Icon(Icons.share_outlined),
-                                label: Text(l10n.tr('sharePdf')),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (context.watch<AppCubit>().state.settings.printerMacAddress != null) ...[
-                          const SizedBox(height: AppSpacing.sm),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              onPressed: state.loading
-                                  ? null
-                                  : () {
-                                      final settings = context.read<AppCubit>().state.settings;
-                                      context.read<ReportsCubit>().printPeriodReportViaBluetooth(
-                                            storeName: settings.storeName,
-                                            currency: settings.currency,
-                                              exchangeRate: settings.exchangeRate,
-                                            printerMacAddress: settings.printerMacAddress,
-                                            paperWidthMm: settings.printerPaperWidthMm,
-                                            languageCode: settings.language,
-                                          );
-                                    },
-                              icon: const Icon(Icons.bluetooth),
-                              label: Text(l10n.tr('printViaBluetooth')),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: AppSpacing.sm),
                         SizedBox(
                           width: double.infinity,
                           child: TextButton.icon(
@@ -555,7 +462,6 @@ class _InvoiceHistoryCard extends StatelessWidget {
                       StatusChip(
                         label: invoiceStatusLabel(
                           invoice.status,
-                          arabic: context.l10n.isArabic,
                           isReturnDocument: invoice.isReturnDocument,
                         ),
                         color: invoiceStatusColor(
@@ -583,7 +489,6 @@ class _FreeGoodsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ar = context.l10n.isArabic;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -591,7 +496,7 @@ class _FreeGoodsCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              ar ? 'البضاعة المجانية المصروفة' : 'Free goods given out',
+              'Free goods given out',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: AppSpacing.sm),

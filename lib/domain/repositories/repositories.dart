@@ -80,38 +80,6 @@ class InventoryReportRow {
   final bool lowStock;
 }
 
-abstract class AuthRepository {
-  Future<List<AppUser>> getUsers({bool activeOnly = false});
-
-  /// Returns the user when [secret] matches, otherwise null. Throws
-  /// [LoginLockedException] while the account is temporarily locked after
-  /// too many wrong attempts.
-  Future<AppUser?> login(int userId, String secret);
-
-  /// Sets a new password / PIN for [userId]. When [currentSecret] is given it
-  /// must match the old one. Throws AppException when it is too weak.
-  Future<void> changeSecret({
-    required int userId,
-    required String newSecret,
-    String? currentSecret,
-  });
-
-  /// Creates (id == null) or updates a user. Throws AppException when the
-  /// change would leave the shop without an active admin or the name is
-  /// already used.
-  Future<int> saveUser({
-    int? id,
-    required String name,
-    required UserRole role,
-    String? secret,
-    bool active = true,
-  });
-
-  Future<void> deleteUser(int id);
-
-  Future<void> logout();
-}
-
 abstract class SettingsRepository {
   Future<AppSettingsModel> getSettings();
 
@@ -124,8 +92,6 @@ abstract class ProductRepository {
   Future<List<ProductView>> getPopularProducts();
 
   Future<ProductView?> getProduct(int id);
-
-  Future<ProductView?> findByBarcode(String barcode);
 
   Future<int> upsertProduct(ProductUpsertInput input);
 
@@ -189,26 +155,4 @@ abstract class PartyRepository {
   });
 
   Future<void> deleteCustomer(int id);
-
-  Future<List<SupplierModel>> getSuppliers();
-
-  Future<int> upsertSupplier({
-    int? id,
-    required String name,
-    String? phone,
-  });
-
-  Future<void> deleteSupplier(int id);
-}
-
-abstract class SyncService {
-  Future<void> syncNow();
-}
-
-abstract class PrinterService {
-  Future<void> printReceiptPdfBytes(List<int> bytes);
-}
-
-abstract class BarcodeScannerService {
-  Future<String?> scanBarcode();
 }

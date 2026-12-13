@@ -4,222 +4,11 @@ import 'dart:math';
 import 'package:drift/drift.dart';
 
 import '../../core/errors/app_exception.dart';
-import '../../core/license/license_gate.dart';
 import '../../core/models/app_models.dart';
-import '../../core/security/secret_hasher.dart';
 import '../../core/utils/money_calculator.dart';
 import '../../data/local/db/app_database.dart';
-import '../../data/local/db/secure_connection.dart';
 import '../../domain/entities/app_entities.dart';
 import '../../domain/repositories/repositories.dart';
-
-class LocalAuthRepository implements AuthRepository {
-  LocalAuthRepository(this._db, [LicenseGate? gate]) : _gate = gate ?? OpenGate();
-
-  final LicenseGate _gate;
-
-  final AppDatabase _db;
-
-  AppUser _toUser(UserAccount row) => AppUser(
-        id: row.id,
-        uuid: row.uuid,
-        name: row.name,
-        role: UserRoleX.fromValue(row.role),
-        active: row.active,
-        mustChangeSecret: row.mustChangeSecret,
-        lockedUntil: row.lockedUntil,
-      );
-
-  @override
-  Future<List<AppUser>> getUsers({bool activeOnly = false}) async {
-    final rows = await (_db.select(_db.userAccounts)
-          ..orderBy([(t) => OrderingTerm.asc(t.role), (t) => OrderingTerm.asc(t.name)]))
-        .get();
-    return rows.where((r) => !activeOnly || r.active).map(_toUser).toList();
-  }
-
-  @override
-  Future<AppUser?> login(int userId, String secret) async {
-    final row = await (_db.select(_db.userAccounts)..where((t) => t.id.equals(userId)))
-        .getSingleOrNull();
-    if (row == null || !row.active) return null;
-
-    final now = DateTime.now();
-    final lockedUntil = row.lockedUntil;
-    if (lockedUntil != null && lockedUntil.isAfter(now)) {
-      throw LoginLockedException(lockedUntil.difference(now).inSeconds + 1);
-    }
-
-    final ok = await SecretHasher.verify(secret, row.secret);
-    if (!ok) {
-      final attempts = row.failedAttempts + 1;
-      DateTime? lock;
-      if (attempts >= 5) {
-        final minutes = min(30, 1 << min(5, attempts - 5));
-        lock = now.add(Duration(minutes: minutes));
-      }
-      await (_db.update(_db.userAccounts)..where((t) => t.id.equals(row.id))).write(
-        UserAccountsCompanion(
-          failedAttempts: Value(attempts),
-          lockedUntil: Value(lock),
-        ),
-      );
-      if (lock != null) throw LoginLockedException(lock.difference(now).inSeconds + 1);
-      return null;
-    }
-
-    // Old plain-text secrets are replaced by a salted hash on first success.
-    final upgraded = SecretHasher.isHashed(row.secret) ? null : await SecretHasher.hash(secret);
-    if (row.role == UserRole.admin.value) {
-      // Lets an admin password recover the database key if the phone ever
-      // loses it (see DbSecurity).
-      unawaited(DbSecurity.rememberKey(
-        userUuid: row.uuid,
-        secret: secret,
-        secretHash: upgraded ?? row.secret,
-      ));
-    }
-    await (_db.update(_db.userAccounts)..where((t) => t.id.equals(row.id))).write(
-      UserAccountsCompanion(
-        failedAttempts: const Value(0),
-        lockedUntil: const Value(null),
-        secret: upgraded == null ? const Value.absent() : Value(upgraded),
-      ),
-    );
-    return _toUser(row);
-  }
-
-  @override
-  Future<void> changeSecret({
-    required int userId,
-    required String newSecret,
-    String? currentSecret,
-  }) async {
-    final row = await (_db.select(_db.userAccounts)..where((t) => t.id.equals(userId)))
-        .getSingleOrNull();
-    if (row == null) throw AppException('User not found');
-    if (currentSecret != null && !await SecretHasher.verify(currentSecret.trim(), row.secret)) {
-      throw AppException('كلمة المرور الحالية غير صحيحة / Current password is wrong');
-    }
-    final clean = newSecret.trim();
-    final problem = SecretPolicy.check(clean, isAdmin: row.role == UserRole.admin.value);
-    if (problem != null) throw AppException(problem);
-    final newHash = await SecretHasher.hash(clean);
-    if (row.role == UserRole.admin.value) {
-      unawaited(DbSecurity.rememberKey(userUuid: row.uuid, secret: clean, secretHash: newHash));
-    }
-    await (_db.update(_db.userAccounts)..where((t) => t.id.equals(userId))).write(
-      UserAccountsCompanion(
-        secret: Value(newHash),
-        mustChangeSecret: const Value(false),
-        failedAttempts: const Value(0),
-        lockedUntil: const Value(null),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
-  }
-
-  Future<int> _activeAdminCount({int? except}) async {
-    final rows = await (_db.select(_db.userAccounts)
-          ..where((t) => t.role.equals(UserRole.admin.value) & t.active.equals(true)))
-        .get();
-    return rows.where((r) => r.id != except).length;
-  }
-
-  @override
-  Future<int> saveUser({
-    int? id,
-    required String name,
-    required UserRole role,
-    String? secret,
-    bool active = true,
-  }) async {
-    final cleanName = name.trim();
-    final cleanSecret = (secret ?? '').trim();
-    if (cleanName.isEmpty) throw AppException('Name is required');
-    if (id == null && cleanSecret.isEmpty) throw AppException('Password / PIN is required');
-    if (cleanSecret.isNotEmpty) {
-      final problem = SecretPolicy.check(cleanSecret, isAdmin: role == UserRole.admin);
-      if (problem != null) throw AppException(problem);
-    }
-
-    final sameName = await (_db.select(_db.userAccounts)
-          ..where((t) => t.name.lower().equals(cleanName.toLowerCase())))
-        .get();
-    if (sameName.any((u) => u.id != id)) {
-      throw AppException('This name is already used');
-    }
-
-    final newHash = cleanSecret.isEmpty ? null : await SecretHasher.hash(cleanSecret);
-
-    if (id == null) {
-      _gate.requireFull(LicenseGate.usersMessage);
-      final uuid = newUuid();
-      if (role == UserRole.admin) {
-        unawaited(DbSecurity.rememberKey(userUuid: uuid, secret: cleanSecret, secretHash: newHash!));
-      }
-      return _db.into(_db.userAccounts).insert(
-            UserAccountsCompanion.insert(
-              uuid: uuid,
-              name: cleanName,
-              role: role.value,
-              secret: newHash!,
-              active: Value(active),
-            ),
-          );
-    }
-
-    final existing = await (_db.select(_db.userAccounts)..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
-    if (existing == null) throw AppException('User not found');
-
-    final staysActiveAdmin = role == UserRole.admin && active;
-    if (!staysActiveAdmin && await _activeAdminCount(except: id) == 0) {
-      throw AppException('There must be at least one active admin');
-    }
-
-    if (newHash != null && role == UserRole.admin) {
-      unawaited(DbSecurity.rememberKey(userUuid: existing.uuid, secret: cleanSecret, secretHash: newHash));
-    }
-    await (_db.update(_db.userAccounts)..where((t) => t.id.equals(id))).write(
-      UserAccountsCompanion(
-        name: Value(cleanName),
-        role: Value(role.value),
-        secret: newHash == null ? const Value.absent() : Value(newHash),
-        mustChangeSecret: cleanSecret.isEmpty ? const Value.absent() : const Value(false),
-        active: Value(active),
-        // Editing an account also unlocks it.
-        failedAttempts: const Value(0),
-        lockedUntil: const Value(null),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
-    return id;
-  }
-
-  @override
-  Future<void> deleteUser(int id) async {
-    final existing = await (_db.select(_db.userAccounts)..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
-    if (existing == null) return;
-    if (existing.role == UserRole.admin.value && await _activeAdminCount(except: id) == 0) {
-      throw AppException('There must be at least one active admin');
-    }
-    await _db.transaction(() async {
-      await (_db.delete(_db.userAccounts)..where((t) => t.id.equals(id))).go();
-      await _db.into(_db.deletedRecords).insertOnConflictUpdate(
-            DeletedRecordsCompanion.insert(
-              uuid: existing.uuid,
-              kind: const Value('user'),
-              deletedAt: Value(DateTime.now()),
-            ),
-          );
-    });
-  }
-
-  @override
-  Future<void> logout() async {}
-}
 
 class LocalSettingsRepository implements SettingsRepository {
   LocalSettingsRepository(this._db);
@@ -246,12 +35,7 @@ class LocalSettingsRepository implements SettingsRepository {
       receiptFooter: row.receiptFooter,
       language: row.language,
       allowNegativeStock: row.allowNegativeStock,
-      cashierPin: row.cashierPin,
-      adminPassword: row.adminPassword,
       lastReportReset: row.lastReportReset,
-      printerMacAddress: row.printerMacAddress,
-      printerName: row.printerName,
-      printerPaperWidthMm: row.printerPaperWidthMm,
     );
   }
 
@@ -271,21 +55,14 @@ class LocalSettingsRepository implements SettingsRepository {
             receiptFooter: Value(settings.receiptFooter),
             language: Value(settings.language),
             allowNegativeStock: Value(settings.allowNegativeStock),
-            cashierPin: Value(settings.cashierPin),
-            adminPassword: Value(settings.adminPassword),
             lastReportReset: Value(settings.lastReportReset),
-            printerMacAddress: Value(settings.printerMacAddress),
-            printerName: Value(settings.printerName),
-            printerPaperWidthMm: Value(settings.printerPaperWidthMm),
           ),
         );
   }
 }
 
 class LocalProductRepository implements ProductRepository {
-  LocalProductRepository(this._db, [LicenseGate? gate]) : _gate = gate ?? OpenGate();
-
-  final LicenseGate _gate;
+  LocalProductRepository(this._db);
 
   final AppDatabase _db;
 
@@ -335,17 +112,6 @@ class LocalProductRepository implements ProductRepository {
             ),
           );
 
-      if (input.type == StockMovementType.purchase && input.unitCost != null) {
-        await _db.into(_db.purchases).insert(
-              PurchasesCompanion.insert(
-                supplierId: Value(input.supplierId),
-                productId: input.productId,
-                qty: max(0, input.qtyChange),
-                unitCost: input.unitCost!,
-                notes: Value(input.reason),
-              ),
-            );
-      }
     });
   }
 
@@ -356,34 +122,7 @@ class LocalProductRepository implements ProductRepository {
 
   @override
   Future<void> deleteProduct(int id) async {
-    await _db.transaction(() async {
-      final row = await (_db.select(_db.products)..where((tbl) => tbl.id.equals(id)))
-          .getSingleOrNull();
-      if (row == null) return;
-      await (_db.delete(_db.products)..where((tbl) => tbl.id.equals(id))).go();
-      final uuid = row.uuid;
-      if (uuid != null) {
-        // Remember the deletion so a sync takes the product away from the
-        // other phones too instead of bringing it back.
-        await _db.into(_db.deletedRecords).insertOnConflictUpdate(
-              DeletedRecordsCompanion.insert(
-                uuid: uuid,
-                kind: const Value('product'),
-                deletedAt: Value(DateTime.now()),
-              ),
-            );
-      }
-    });
-  }
-
-  @override
-  Future<ProductView?> findByBarcode(String barcode) async {
-    final row = await (_db.select(_db.products)..where((tbl) => tbl.barcode.equals(barcode)))
-        .getSingleOrNull();
-    if (row == null) {
-      return null;
-    }
-    return _toProductView(row);
+    await (_db.delete(_db.products)..where((tbl) => tbl.id.equals(id))).go();
   }
 
   @override
@@ -459,16 +198,7 @@ class LocalProductRepository implements ProductRepository {
     final now = DateTime.now();
 
     if (input.id == null) {
-      if (!_gate.full) {
-        final countExp = _db.products.id.count();
-        final count = await (_db.selectOnly(_db.products)..addColumns([countExp]))
-                .map((row) => row.read(countExp) ?? 0)
-                .getSingle();
-        if (count >= LicenseGate.trialMaxProducts) {
-          throw AppException(LicenseGate.productsMessage);
-        }
-      }
-      final id = await _db.into(_db.products).insert(
+    final id = await _db.into(_db.products).insert(
             ProductsCompanion.insert(
               name: input.name.trim(),
               sku: input.sku.trim(),
@@ -565,9 +295,7 @@ class LocalProductRepository implements ProductRepository {
 }
 
 class LocalSalesRepository implements SalesRepository {
-  LocalSalesRepository(this._db, [LicenseGate? gate]) : _gate = gate ?? OpenGate();
-
-  final LicenseGate _gate;
+  LocalSalesRepository(this._db);
 
   final AppDatabase _db;
 
@@ -575,15 +303,6 @@ class LocalSalesRepository implements SalesRepository {
   Future<SaleCheckoutResult> checkout(SaleCheckoutInput input) async {
     if (input.items.isEmpty) {
       throw AppException('Cart is empty');
-    }
-    if (!_gate.full) {
-      final countExp = _db.sales.id.count();
-      final count = await (_db.selectOnly(_db.sales)..addColumns([countExp]))
-          .map((row) => row.read(countExp) ?? 0)
-          .getSingle();
-      if (count >= LicenseGate.trialMaxInvoices) {
-        throw AppException(LicenseGate.invoicesMessage);
-      }
     }
 
     return _db.transaction(() async {
@@ -1094,23 +813,15 @@ class LocalSalesRepository implements SalesRepository {
     );
   }
 
-  Future<String> _deviceCode() async {
-    final row = await (_db.select(_db.appSettings)..where((tbl) => tbl.id.equals(1)))
-        .getSingleOrNull();
-    return (row?.deviceCode ?? '').trim();
-  }
-
   Future<String> _nextInvoiceNo(DateTime now) => _nextNumber('INV', now);
 
   Future<String> _nextReturnInvoiceNo(DateTime now) => _nextNumber('RET', now);
 
-  /// INV-20261118-0001 on the main device, INV-B-20261118-0001 on a device
-  /// whose code is "B". Never returns a number that already exists.
+  /// INV-20261118-0001. Never returns a number that already exists.
   Future<String> _nextNumber(String kind, DateTime now) async {
-    final code = await _deviceCode();
     final datePart =
         '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
-    final prefix = code.isEmpty ? '$kind-$datePart-' : '$kind-$code-$datePart-';
+    final prefix = '$kind-$datePart-';
     final countExp = _db.sales.id.count();
     final query = _db.selectOnly(_db.sales)
       ..addColumns([countExp])
@@ -1360,11 +1071,6 @@ class LocalPartyRepository implements PartyRepository {
   }
 
   @override
-  Future<void> deleteSupplier(int id) {
-    return (_db.delete(_db.suppliers)..where((tbl) => tbl.id.equals(id))).go();
-  }
-
-  @override
   Future<List<CustomerModel>> getCustomers() async {
     final rows = await (_db.select(_db.customers)
           ..orderBy([(t) => OrderingTerm.asc(t.name)]))
@@ -1380,14 +1086,6 @@ class LocalPartyRepository implements PartyRepository {
           ),
         )
         .toList();
-  }
-
-  @override
-  Future<List<SupplierModel>> getSuppliers() async {
-    final rows = await (_db.select(_db.suppliers)
-          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
-        .get();
-    return rows.map((e) => SupplierModel(id: e.id, name: e.name, phone: e.phone)).toList();
   }
 
   @override
@@ -1416,20 +1114,6 @@ class LocalPartyRepository implements PartyRepository {
         notes: Value(notes),
         balance: Value(balance),
       ),
-    );
-    return id;
-  }
-
-  @override
-  Future<int> upsertSupplier({int? id, required String name, String? phone}) async {
-    if (id == null) {
-      return _db
-          .into(_db.suppliers)
-          .insert(SuppliersCompanion.insert(name: name, phone: Value(phone)));
-    }
-
-    await (_db.update(_db.suppliers)..where((tbl) => tbl.id.equals(id))).write(
-      SuppliersCompanion(name: Value(name), phone: Value(phone)),
     );
     return id;
   }

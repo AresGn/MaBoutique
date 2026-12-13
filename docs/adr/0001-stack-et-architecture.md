@@ -78,6 +78,13 @@ Mini-POS écrit un champ `stock` / `price` sur `products`. Ici, ces champs s’i
 
 ## Conséquences
 
-1. Importer le code de Mini-POS dans ce dépôt (fichier `LICENSE` MIT d’origine conservé, commit source noté).
-2. Nettoyer le code importé (activation de licence, barcode, POS lourd).
+1. ✅ Code de Mini-POS importé (commit amont `03a92e0`, licence dans `LICENSE-MINI-POS`).
+2. ✅ Code importé nettoyé (E0-S1, #12) : licence, code-barres, PDF/ESC-POS/CSV/Excel, impression Bluetooth, synchronisation LAN/fichier, comptes et rôles, arabe, plateformes autres qu'Android.
 3. Adapter le schéma Drift, puis le premier slice vertical : **accueil tactile + catalogue photos**.
+
+## Précisions apportées par E0-S1
+
+- **Base non chiffrée.** Mini-POS chiffrait la base avec SQLCipher, avec une clé gardée dans le Keystore et une copie protégée par les mots de passe administrateur. Sans comptes, une clé perdue (téléphone réinitialisé) rendrait les données irrécupérables. On passe à SQLite simple (`sqlite3_flutter_libs`). La sauvegarde reste protégée par mot de passe ; les crédits par le PIN facultatif (E5-S6).
+- **Schéma provisoire.** Les tables de Mini-POS encore utiles (produits, catégories, mouvements, clients, ventes) sont gardées telles quelles, avec leurs montants `real` et leur stock modifiable, pour que l'application compile et fonctionne. Seules les tables des fonctions retirées sont supprimées, et le schéma repart à la version 1. E0-S4 remplace ce schéma par celui du PRD (entiers FCFA, événements).
+- **Textes en français seulement**, réglages par défaut : « Ma Boutique », FCFA, `fr`.
+- **Identifiant Android** : `com.maboutique.app`.

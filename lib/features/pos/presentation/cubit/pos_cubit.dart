@@ -5,8 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/models/app_models.dart';
-import '../../../../core/services/bluetooth_printer_service.dart';
-import '../../../../core/services/receipt_pdf_service.dart';
 import '../../../../core/utils/money_calculator.dart';
 import '../../../../domain/entities/app_entities.dart';
 import '../../../../domain/repositories/repositories.dart';
@@ -167,18 +165,12 @@ class PosCubit extends Cubit<PosState> {
     required SalesRepository salesRepository,
     required SettingsRepository settingsRepository,
     required PartyRepository partyRepository,
-    required BarcodeScannerService scannerService,
-    required ReceiptPdfService receiptPdfService,
-    required BluetoothPrinterService bluetoothPrinterService,
     String? Function()? currentUserName,
   })  : _currentUserName = currentUserName,
         _productRepository = productRepository,
         _salesRepository = salesRepository,
         _settingsRepository = settingsRepository,
         _partyRepository = partyRepository,
-        _scannerService = scannerService,
-        _receiptPdfService = receiptPdfService,
-        _bluetoothPrinterService = bluetoothPrinterService,
         super(const PosState());
 
   final String? Function()? _currentUserName;
@@ -186,9 +178,6 @@ class PosCubit extends Cubit<PosState> {
   final SalesRepository _salesRepository;
   final SettingsRepository _settingsRepository;
   final PartyRepository _partyRepository;
-  final BarcodeScannerService _scannerService;
-  final ReceiptPdfService _receiptPdfService;
-  final BluetoothPrinterService _bluetoothPrinterService;
 
   Future<void> load() async {
     emit(state.copyWith(loading: true, clearError: true));
@@ -218,17 +207,6 @@ class PosCubit extends Cubit<PosState> {
     } catch (e) {
       emit(state.copyWith(loading: false, error: e.toString()));
     }
-  }
-
-  Future<void> scanAndAdd() async {
-    final code = await _scannerService.scanBarcode();
-    if (code == null || code.isEmpty) return;
-    final product = await _productRepository.findByBarcode(code);
-    if (product == null) {
-      emit(state.copyWith(error: 'Product not found', clearLastResult: true));
-      return;
-    }
-    addProductToCart(product);
   }
 
   void updateFilter({String? search, int? categoryId, bool? lowStockOnly}) {
@@ -408,108 +386,5 @@ class PosCubit extends Cubit<PosState> {
         clearInfoMessage: true,
       ),
     );
-  }
-
-  Future<void> shareLastReceipt() async {
-    await _handleReceiptAction(share: true);
-  }
-
-  Future<void> printLastReceipt() async {
-    await _handleReceiptAction(share: false);
-  }
-
-  Future<void> printLastReceiptViaBluetooth() async {
-    final checkout = state.lastResult;
-    if (checkout == null) {
-      emit(state.copyWith(error: 'No recent sale to generate receipt for'));
-      return;
-    }
-    emit(state.copyWith(receiptProcessing: true, clearError: true, clearInfoMessage: true));
-    try {
-      final settings = await _settingsRepository.getSettings();
-      if (settings.printerMacAddress == null) {
-        emit(state.copyWith(receiptProcessing: false, error: 'No Bluetooth printer selected in Settings'));
-        return;
-      }
-      final detail = await _salesRepository.getInvoiceDetail(checkout.saleId);
-      if (detail == null) {
-        throw AppException('Invoice details not found');
-      }
-      final connected = await _bluetoothPrinterService.connect(settings.printerMacAddress!);
-      if (!connected) {
-        emit(state.copyWith(receiptProcessing: false, error: 'Could not connect to the Bluetooth printer'));
-        return;
-      }
-      // Same PDF receipt as share/print, sent as a picture, so Arabic and
-      // English always look identical on paper.
-      final file = await _receiptPdfService.generateReceipt(
-        sale: detail.sale,
-        items: detail.items,
-        storeName: settings.storeName,
-        storePhone: settings.storePhone,
-        header: settings.receiptHeader,
-        footer: settings.receiptFooter,
-        currency: settings.currency,
-        exchangeRate: settings.exchangeRate,
-        taxEnabled: settings.taxEnabled,
-        languageCode: settings.language,
-        paperWidthMm: settings.printerPaperWidthMm,
-      );
-      final ok = await _bluetoothPrinterService.printPdf(
-        file,
-        paperWidthMm: settings.printerPaperWidthMm,
-      );
-      if (!ok) {
-        throw AppException('The printer did not accept the data');
-      }
-      emit(state.copyWith(receiptProcessing: false, infoMessage: 'Receipt sent to Bluetooth printer'));
-    } catch (e) {
-      emit(state.copyWith(receiptProcessing: false, error: e.toString()));
-    }
-  }
-
-  Future<void> _handleReceiptAction({required bool share}) async {
-    final checkout = state.lastResult;
-    if (checkout == null) {
-      emit(state.copyWith(error: 'No recent sale to generate receipt for'));
-      return;
-    }
-
-    emit(state.copyWith(receiptProcessing: true, clearError: true, clearInfoMessage: true));
-    try {
-      final detail = await _salesRepository.getInvoiceDetail(checkout.saleId);
-      if (detail == null) {
-        throw AppException('Invoice details not found');
-      }
-      final settings = await _settingsRepository.getSettings();
-      final file = await _receiptPdfService.generateReceipt(
-        sale: detail.sale,
-        items: detail.items,
-        storeName: settings.storeName,
-        storePhone: settings.storePhone,
-        header: settings.receiptHeader,
-        footer: settings.receiptFooter,
-        currency: settings.currency,
-        exchangeRate: settings.exchangeRate,
-        taxEnabled: settings.taxEnabled,
-        languageCode: settings.language,
-      );
-      if (share) {
-        await _receiptPdfService.sharePdf(file);
-      } else {
-        await _receiptPdfService.printPdf(file);
-      }
-
-      emit(
-        state.copyWith(
-          receiptProcessing: false,
-          infoMessage: share ? 'Receipt shared' : 'Receipt sent to printer',
-        ),
-      );
-    } on AppException catch (e) {
-      emit(state.copyWith(receiptProcessing: false, error: e.message));
-    } catch (e) {
-      emit(state.copyWith(receiptProcessing: false, error: e.toString()));
-    }
   }
 }

@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 
-import 'secure_connection.dart';
+import 'connection.dart';
 
 part 'app_database.g.dart';
 
@@ -101,32 +101,6 @@ class Customers extends Table {
   RealColumn get balance => real().withDefault(const Constant(0))();
 }
 
-class Suppliers extends Table {
-  IntColumn get id => integer().autoIncrement()();
-
-  TextColumn get name => text()();
-
-  TextColumn get phone => text().nullable()();
-}
-
-class Purchases extends Table {
-  IntColumn get id => integer().autoIncrement()();
-
-  IntColumn get supplierId =>
-      integer().nullable().references(Suppliers, #id, onDelete: KeyAction.setNull)();
-
-  IntColumn get productId =>
-      integer().references(Products, #id, onDelete: KeyAction.cascade)();
-
-  IntColumn get qty => integer()();
-
-  RealColumn get unitCost => real()();
-
-  TextColumn get notes => text().nullable()();
-
-  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
-}
-
 class Sales extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -216,72 +190,10 @@ class SaleItems extends Table {
   TextColumn get uuid => text().nullable().clientDefault(newUuid)();
 }
 
-/// Login accounts. `role` is 'admin' or 'cashier'; `secret` is the password
-/// (admin) or PIN (cashier).
-class UserAccounts extends Table {
-  IntColumn get id => integer().autoIncrement()();
-
-  TextColumn get uuid => text().unique()();
-
-  TextColumn get name => text()();
-
-  TextColumn get role => text()();
-
-  TextColumn get secret => text()();
-
-  BoolColumn get active => boolean().withDefault(const Constant(true))();
-
-  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
-
-  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
-
-  /// Local only (never synced): wrong-password counter and temporary lock.
-  IntColumn get failedAttempts => integer().withDefault(const Constant(0))();
-
-  DateTimeColumn get lockedUntil => dateTime().nullable()();
-
-  /// True while the account still uses a default password / PIN.
-  BoolColumn get mustChangeSecret => boolean().withDefault(const Constant(false))();
-}
-
-/// Products deleted on this phone (or learnt from another). Sent along in a
-/// sync so the deletion reaches the other phones and the product is not
-/// brought back by them.
-class DeletedRecords extends Table {
-  TextColumn get uuid => text()();
-
-  /// 'product' or 'user'.
-  TextColumn get kind => text().withDefault(const Constant('product'))();
-
-  DateTimeColumn get deletedAt => dateTime().withDefault(currentDateAndTime)();
-
-  @override
-  Set<Column<Object>> get primaryKey => {uuid};
-}
-
-/// What this phone knows about the other phones it syncs with over the
-/// network: when it last sent to / received from each of them.
-class SyncPeers extends Table {
-  TextColumn get deviceId => text()();
-
-  TextColumn get name => text().withDefault(const Constant(''))();
-
-  /// This phone's clock at the start of the last successful send.
-  DateTimeColumn get lastPushAt => dateTime().nullable()();
-
-  /// The OTHER phone's clock at the last successful receive.
-  DateTimeColumn get lastPullAt => dateTime().nullable()();
-
-  DateTimeColumn get lastSyncAt => dateTime().nullable()();
-
-  @override
-  Set<Column<Object>> get primaryKey => {deviceId};
-}
-
 class AppSettings extends Table {
   IntColumn get id => integer()();
 
-  TextColumn get storeName => text().withDefault(const Constant('Mini Store'))();
+  TextColumn get storeName => text().withDefault(const Constant('Ma Boutique'))();
 
   /// Shown under the store name (settings + receipt).
   TextColumn get storePhone => text().nullable()();
@@ -291,13 +203,8 @@ class AppSettings extends Table {
   /// showing only sales from this point forward until changed again.
   DateTimeColumn get lastReportReset => dateTime().nullable()();
 
-  /// Paired Bluetooth thermal printer — set once from Settings.
-  TextColumn get printerMacAddress => text().nullable()();
-  TextColumn get printerName => text().nullable()();
-  TextColumn get printerPaperWidthMm => text().withDefault(const Constant('80'))();
-
   /// The main currency products are priced in and sold with (e.g. 'USD').
-  TextColumn get currency => text().withDefault(const Constant('USD'))();
+  TextColumn get currency => text().withDefault(const Constant('FCFA'))();
 
   /// The second currency shown alongside `currency` on receipts (e.g. 'LBP').
   TextColumn get secondaryCurrencyCode =>
@@ -317,36 +224,9 @@ class AppSettings extends Table {
   TextColumn get receiptFooter =>
       text().withDefault(const Constant('Visit us again'))();
 
-  TextColumn get language => text().withDefault(const Constant('en'))();
+  TextColumn get language => text().withDefault(const Constant('fr'))();
 
   BoolColumn get allowNegativeStock => boolean().withDefault(const Constant(false))();
-
-  TextColumn get cashierPin => text().withDefault(const Constant('1234'))();
-
-  TextColumn get adminPassword => text().withDefault(const Constant('admin123'))();
-
-  /// Random id of this phone/installation (used by sync).
-  TextColumn get deviceId => text().nullable()();
-
-  /// Short code put in this device's invoice numbers (e.g. 'B' gives
-  /// INV-B-20261118-0001) so two phones never issue the same number. Empty
-  /// on the main device.
-  TextColumn get deviceCode => text().withDefault(const Constant(''))();
-
-  /// Shop code shared by the phones of one shop. Encrypts everything that
-  /// leaves the phone during sync. Local only, never inside a sync package.
-  TextColumn get syncCode => text().nullable()();
-
-  /// The phone of the shop owner. It is the hub: other phones send it their
-  /// sales and receive products, prices, users and settings from it.
-  BoolColumn get isMainDevice => boolean().withDefault(const Constant(false))();
-
-  /// Sync over the shop's Wi-Fi automatically while the app is open.
-  BoolColumn get autoSync => boolean().withDefault(const Constant(true))();
-
-  /// Typed address of the main phone when automatic discovery is blocked by
-  /// the router (e.g. 192.168.1.20).
-  TextColumn get hubAddress => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -358,128 +238,21 @@ class AppSettings extends Table {
     Categories,
     StockMovements,
     Customers,
-    Suppliers,
-    Purchases,
     Sales,
     SaleItems,
     AppSettings,
-    UserAccounts,
-    DeletedRecords,
-    SyncPeers,
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase({QueryExecutor? executor}) : super(executor ?? DbSecurity.openConnection());
+  AppDatabase({QueryExecutor? executor}) : super(executor ?? DbFiles.openConnection());
 
+  // Nouvelle application : on repart du schéma 1, sans migration héritée.
+  // Le schéma du PRD remplacera ces tables (E0-S4).
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 1;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) => m.createAll(),
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.addColumn(products, products.imagePath);
-          }
-          if (from < 3) {
-            await m.addColumn(appSettings, appSettings.secondaryCurrencyCode);
-            await m.addColumn(appSettings, appSettings.exchangeRate);
-            await m.addColumn(sales, sales.secondaryCurrencyCode);
-            await m.addColumn(sales, sales.exchangeRateAtSale);
-          }
-          if (from < 4) {
-            await m.addColumn(appSettings, appSettings.storePhone);
-            await m.addColumn(sales, sales.customerName);
-          }
-          if (from < 5) {
-            await m.addColumn(products, products.taxable);
-            await m.addColumn(saleItems, saleItems.taxable);
-          }
-          if (from < 6) {
-            await m.addColumn(appSettings, appSettings.lastReportReset);
-          }
-          if (from < 7) {
-            await m.addColumn(appSettings, appSettings.printerMacAddress);
-            await m.addColumn(appSettings, appSettings.printerName);
-            await m.addColumn(appSettings, appSettings.printerPaperWidthMm);
-          }
-          if (from < 8) {
-            await m.addColumn(sales, sales.originalSaleId);
-            await m.addColumn(saleItems, saleItems.originalItemId);
-          }
-          if (from < 9) {
-            await m.createTable(userAccounts);
-            await m.addColumn(sales, sales.cashierName);
-          }
-          if (from < 10) {
-            await m.addColumn(products, products.uuid);
-            await m.addColumn(products, products.catalogUpdatedAt);
-            await m.addColumn(stockMovements, stockMovements.uuid);
-            await m.addColumn(sales, sales.uuid);
-            await m.addColumn(saleItems, saleItems.uuid);
-            await m.addColumn(appSettings, appSettings.deviceId);
-            await m.addColumn(appSettings, appSettings.deviceCode);
-            for (final table in ['products', 'stock_movements', 'sales', 'sale_items']) {
-              await customStatement(
-                "UPDATE $table SET uuid = lower(hex(randomblob(16))) WHERE uuid IS NULL",
-              );
-            }
-            await customStatement('UPDATE products SET catalog_updated_at = updated_at');
-          }
-          if (from < 11) {
-            await m.addColumn(userAccounts, userAccounts.failedAttempts);
-            await m.addColumn(userAccounts, userAccounts.lockedUntil);
-            await m.addColumn(userAccounts, userAccounts.mustChangeSecret);
-            await m.addColumn(appSettings, appSettings.syncCode);
-            await customStatement(
-              "UPDATE user_accounts SET must_change_secret = 1 WHERE secret IN ('admin123', '1234')",
-            );
-          }
-          if (from < 12) {
-            await m.addColumn(products, products.changedAt);
-            await m.addColumn(stockMovements, stockMovements.changedAt);
-            await m.addColumn(sales, sales.changedAt);
-            await m.addColumn(appSettings, appSettings.isMainDevice);
-            await m.addColumn(appSettings, appSettings.autoSync);
-            await m.addColumn(appSettings, appSettings.hubAddress);
-            await m.createTable(deletedRecords);
-            await m.createTable(syncPeers);
-            for (final table in ['products', 'stock_movements', 'sales']) {
-              await customStatement(
-                "UPDATE $table SET changed_at = CAST(strftime('%s','now') AS INTEGER)",
-              );
-            }
-          }
-          if (from < 13) {
-            await m.addColumn(saleItems, saleItems.isFree);
-          }
-        },
-        beforeOpen: (details) async {
-          // Keep "changed on this phone" up to date for every edit, wherever
-          // in the code it happens.
-          for (final table in ['products', 'sales']) {
-            await customStatement(
-              'CREATE TRIGGER IF NOT EXISTS trg_${table}_touch AFTER UPDATE ON $table '
-              'WHEN NEW.changed_at IS OLD.changed_at '
-              'BEGIN UPDATE $table SET changed_at = CAST(strftime(\'%s\',\'now\') AS INTEGER) '
-              'WHERE id = NEW.id; END;',
-            );
-          }
-          // A row can never be stored twice under the same sync id.
-          for (final spec in const [
-            ['idx_products_uuid', 'products'],
-            ['idx_movements_uuid', 'stock_movements'],
-            ['idx_sales_uuid', 'sales'],
-            ['idx_sale_items_uuid', 'sale_items'],
-          ]) {
-            try {
-              await customStatement(
-                'CREATE UNIQUE INDEX IF NOT EXISTS ${spec[0]} ON ${spec[1]}(uuid)',
-              );
-            } catch (_) {
-              // Never block the app from opening over an index.
-            }
-          }
-        },
       );
 }

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mini_pos_inventory/core/utils/money_calculator.dart';
+import 'package:ma_boutique/core/utils/money_calculator.dart';
 
 void main() {
   group('MoneyCalculator', () {

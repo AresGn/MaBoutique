@@ -6,11 +6,10 @@ import 'package:flutter/services.dart';
 
 import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
-import '../../../../core/l10n/app_localizations.dart';
 import '../../../../data/backup/backup_service.dart';
-import '../../../../data/local/db/secure_connection.dart';
 
-/// Admin: protection status of the data, encrypted backup and restore.
+/// Sauvegarde protégée par mot de passe et restauration (E7-S2 la complétera
+/// avec les photos et les audios).
 class BackupPage extends StatefulWidget {
   const BackupPage({super.key});
 
@@ -24,25 +23,21 @@ class _BackupPageState extends State<BackupPage> {
   bool _isError = false;
   bool _restoreStaged = false;
 
-  bool get _ar => context.l10n.isArabic;
-
   String _describe(Object e) {
-    final ar = _ar;
     if (e is BackupException) {
       switch (e.code) {
         case 'SHORT_PASSWORD':
-          return ar ? 'كلمة المرور 6 خانات على الأقل.' : 'Password needs at least 6 characters.';
+          return 'Le mot de passe doit avoir au moins 6 caractères.';
         case 'WRONG_PASSWORD':
-          return ar ? 'كلمة المرور غير صحيحة أو الملف تالف.' : 'Wrong password or damaged file.';
+          return 'Mot de passe incorrect ou fichier abîmé.';
         case 'NOT_A_BACKUP':
-          return ar ? 'هذا ليس ملف نسخة احتياطية صالحاً.' : 'This is not a valid backup file.';
+          return 'Ce fichier n’est pas une sauvegarde valide.';
       }
     }
     return e.toString();
   }
 
   Future<String?> _askPassword({required bool confirm}) async {
-    final ar = _ar;
     final first = TextEditingController();
     final second = TextEditingController();
     String? error;
@@ -50,28 +45,26 @@ class _BackupPageState extends State<BackupPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: Text(ar ? 'كلمة مرور النسخة' : 'Backup password'),
+          title: const Text('Mot de passe de la sauvegarde'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: first,
                 obscureText: true,
-                decoration: InputDecoration(labelText: ar ? 'كلمة المرور' : 'Password'),
+                decoration: const InputDecoration(labelText: 'Mot de passe'),
               ),
               if (confirm)
                 TextField(
                   controller: second,
                   obscureText: true,
-                  decoration: InputDecoration(labelText: ar ? 'أعد إدخالها' : 'Repeat it'),
+                  decoration: const InputDecoration(labelText: 'Encore une fois'),
                 ),
               if (confirm)
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.sm),
                   child: Text(
-                    ar
-                        ? 'احتفظ بها جيداً. بدونها لا يمكن استرجاع النسخة.'
-                        : 'Keep it safe. Without it the backup cannot be restored.',
+                    'Gardez-le bien : sans lui, la sauvegarde ne peut pas être restaurée.',
                     style: Theme.of(ctx).textTheme.bodySmall,
                   ),
                 ),
@@ -79,20 +72,20 @@ class _BackupPageState extends State<BackupPage> {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(ar ? 'إلغاء' : 'Cancel')),
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Annuler')),
             FilledButton(
               onPressed: () {
                 if (first.text.length < 6 && confirm) {
-                  setLocal(() => error = ar ? '6 خانات على الأقل' : 'At least 6 characters');
+                  setLocal(() => error = 'Au moins 6 caractères');
                   return;
                 }
                 if (confirm && first.text != second.text) {
-                  setLocal(() => error = ar ? 'غير متطابقتين' : 'They do not match');
+                  setLocal(() => error = 'Les deux ne sont pas pareils');
                   return;
                 }
                 Navigator.of(ctx).pop(first.text);
               },
-              child: Text(ar ? 'متابعة' : 'Continue'),
+              child: const Text('Continuer'),
             ),
           ],
         ),
@@ -116,7 +109,7 @@ class _BackupPageState extends State<BackupPage> {
       await service.shareBackup(file);
       setState(() {
         _isError = false;
-        _message = _ar ? 'تم تجهيز النسخة الاحتياطية.' : 'Backup ready.';
+        _message = 'Sauvegarde prête.';
       });
     } catch (e) {
       setState(() {
@@ -129,7 +122,6 @@ class _BackupPageState extends State<BackupPage> {
   }
 
   Future<void> _restore() async {
-    final ar = _ar;
     final picked = await FilePicker.platform.pickFiles(type: FileType.any);
     final path = picked?.files.single.path;
     if (path == null || !mounted) return;
@@ -138,13 +130,11 @@ class _BackupPageState extends State<BackupPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(ar ? 'استرجاع النسخة؟' : 'Restore backup?'),
-        content: Text(ar
-            ? 'ستُستبدل جميع البيانات الحالية ببيانات النسخة، ويتم الاسترجاع عند إعادة فتح التطبيق.'
-            : 'All current data is replaced by the backup. The restore happens when the app is opened again.'),
+        title: const Text('Restaurer la sauvegarde ?'),
+        content: const Text('Toutes les données actuelles seront remplacées. La restauration se fait à la prochaine ouverture de l’application.'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(ar ? 'إلغاء' : 'Cancel')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(ar ? 'استرجاع' : 'Restore')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Restaurer')),
         ],
       ),
     );
@@ -158,9 +148,7 @@ class _BackupPageState extends State<BackupPage> {
       setState(() {
         _isError = false;
         _restoreStaged = true;
-        _message = ar
-            ? 'تم. أغلق التطبيق ثم افتحه من جديد لإتمام الاسترجاع.'
-            : 'Done. Close the app and open it again to finish the restore.';
+        _message = 'C’est prêt. Fermez puis rouvrez l’application pour terminer.';
       });
     } catch (e) {
       setState(() {
@@ -174,44 +162,21 @@ class _BackupPageState extends State<BackupPage> {
 
   @override
   Widget build(BuildContext context) {
-    final ar = context.l10n.isArabic;
-    final encrypted = DbSecurity.status == 'encrypted';
     return Scaffold(
-      appBar: AppBar(title: Text(ar ? 'الحماية والنسخ الاحتياطي' : 'Protection & backup')),
+      appBar: AppBar(title: const Text('Sauvegarde')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
-          Card(
-            child: ListTile(
-              leading: Icon(
-                encrypted ? Icons.verified_user : Icons.warning_amber_rounded,
-                color: encrypted ? Colors.green.shade700 : Theme.of(context).colorScheme.error,
-              ),
-              title: Text(ar ? 'تشفير قاعدة البيانات' : 'Database encryption'),
-              subtitle: Text(
-                encrypted
-                    ? (ar
-                        ? 'مفعّل (AES-256). لا يمكن قراءة ملف البيانات دون مفتاح هذا الهاتف.'
-                        : 'Active (AES-256). The data file cannot be read without this phone\'s key.')
-                    : (ar
-                        ? 'غير مفعّل على هذا الهاتف. احرص على أخذ نسخة احتياطية بشكل دوري.'
-                        : 'Not active on this phone. Make backups regularly.'),
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(ar ? 'نسخة احتياطية مشفّرة' : 'Encrypted backup', style: Theme.of(context).textTheme.titleMedium),
+                  Text('Sauvegarde', style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    ar
-                        ? 'ملف واحد يحوي جميع المنتجات والفواتير والمستخدمين والإعدادات، محميّ بكلمة مرور. أرسله إلى نفسك (واتساب، بريد إلكتروني، ذاكرة خارجية). ويمكن استرجاعه على أي هاتف.'
-                        : 'One file with all products, invoices, users and settings, protected by a password. Send it to yourself (WhatsApp, email, USB). It restores on any phone.',
+                    'Un fichier avec tous les produits, ventes et réglages, protégé par un mot de passe. Envoyez-le hors du téléphone (WhatsApp, e-mail). Il se restaure sur n’importe quel téléphone.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -221,12 +186,12 @@ class _BackupPageState extends State<BackupPage> {
                       FilledButton.icon(
                         onPressed: _busy ? null : _backup,
                         icon: const Icon(Icons.backup_outlined),
-                        label: Text(ar ? 'إنشاء نسخة' : 'Create backup'),
+                        label: const Text('Créer une sauvegarde'),
                       ),
                       OutlinedButton.icon(
                         onPressed: _busy ? null : _restore,
                         icon: const Icon(Icons.restore),
-                        label: Text(ar ? 'استرجاع نسخة' : 'Restore backup'),
+                        label: const Text('Restaurer une sauvegarde'),
                       ),
                     ],
                   ),
@@ -251,7 +216,7 @@ class _BackupPageState extends State<BackupPage> {
             const SizedBox(height: AppSpacing.md),
             FilledButton(
               onPressed: () => SystemNavigator.pop(),
-              child: Text(ar ? 'إغلاق التطبيق الآن' : 'Close the app now'),
+              child: const Text('Fermer l’application'),
             ),
           ],
         ],
