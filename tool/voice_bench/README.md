@@ -31,11 +31,12 @@ dart run tool/voice_bench/rescore.dart
 
 Le corpus n'est pas dans l'APK. Sur Android 11+, `adb push` vers Téléchargements ou `Android/data/…/files` ne donne pas le droit à l'app de lire les fichiers (propriétaire `shell`, ou SAF sans `dart:io`).
 
-Méthode testée (APK de debug, `run-as`) :
+Méthode testée sur Android 16 (APK de debug, `run-as`). Les guillemets comptent : `adb shell` recolle ses arguments, la commande distante doit être une seule chaîne.
 
 ```bash
+adb shell rm -rf /data/local/tmp/voice_bench_corpus
 adb push tool/voice_bench/corpus /data/local/tmp/voice_bench_corpus
-adb shell run-as com.maboutique.app sh -c 'mkdir -p app_flutter/voice_bench && rm -rf app_flutter/voice_bench/corpus && cp -r /data/local/tmp/voice_bench_corpus app_flutter/voice_bench/corpus'
+adb shell "run-as com.maboutique.app sh -c 'mkdir -p app_flutter/voice_bench && rm -rf app_flutter/voice_bench/corpus && cp -r /data/local/tmp/voice_bench_corpus app_flutter/voice_bench/corpus'"
 ```
 
 Puis ouvrez Réglages → Banc d'essai voix. L'app lit uniquement `getApplicationDocumentsDirectory()/voice_bench/corpus`.

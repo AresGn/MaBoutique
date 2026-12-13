@@ -65,9 +65,12 @@ if ! adb shell pm path "$PACKAGE" >/dev/null 2>&1; then
 fi
 
 echo 'Copie du corpus dans le dossier interne de l’app…'
+# Sans ce rm, un second push imbrique le corpus dans un sous-dossier.
+adb shell rm -rf "$TMP_REMOTE"
 adb push "$CORPUS_SRC" "$TMP_REMOTE" >/dev/null
-adb shell run-as "$PACKAGE" sh -c \
-  'mkdir -p app_flutter/voice_bench && rm -rf app_flutter/voice_bench/corpus && cp -r /data/local/tmp/voice_bench_corpus app_flutter/voice_bench/corpus'
+# adb shell recolle ses arguments : toute la commande distante doit être
+# une seule chaîne, sinon sh -c ne reçoit que « mkdir ».
+adb shell "run-as $PACKAGE sh -c 'mkdir -p app_flutter/voice_bench && rm -rf app_flutter/voice_bench/corpus && cp -r $TMP_REMOTE app_flutter/voice_bench/corpus'"
 
 echo 'Lancement debug. Cet APK contient la clé Deepgram : ne le partagez pas.'
 exec flutter run --debug --dart-define=DEEPGRAM_API_KEY="$KEY"
