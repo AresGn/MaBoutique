@@ -1,0 +1,418 @@
+{
+  "version": 1,
+  "produits": ["piment", "gingembre", "ail", "oignon", "huile", "sel", "cube", "poivre", "soumbala"],
+  "clients": ["Maman Afi", "Tante Koffi", "Madame Adjovi"],
+  "voices": [
+    {
+      "id": "manon",
+      "label": "Manon",
+      "gender": "femme",
+      "reference_id": "10a3a20742114a4ea6dd441e7591850f",
+      "speed": 1.05
+    },
+    {
+      "id": "clemence",
+      "label": "Clémence",
+      "gender": "femme",
+      "reference_id": "a288bdc744da4ad194921adad6863175",
+      "speed": 0.88
+    },
+    {
+      "id": "lucas",
+      "label": "Lucas",
+      "gender": "homme",
+      "reference_id": "943f6fe2116241e0b1548486da144d21",
+      "speed": 1.0
+    }
+  ],
+  "phrases": [
+    {
+      "id": "p01",
+      "spoken": "Nouveau produit piment sec",
+      "voice": "manon",
+      "speech_type": "clean",
+      "expected": {
+        "action": "nouveau_produit",
+        "produit": "piment"
+      }
+    },
+    {
+      "id": "p02",
+      "spoken": "Vendu trois sachets de piment à deux cents",
+      "voice": "lucas",
+      "speech_type": "clean",
+      "expected": {
+        "action": "vendre",
+        "produit": "piment",
+        "quantite": 3,
+        "unite": "sachet",
+        "prix": 200
+      }
+    },
+    {
+      "id": "p03",
+      "spoken": "Euh… vendu trois sachets de… de piment",
+      "voice": "clemence",
+      "speech_type": "hesitation",
+      "expected": {
+        "action": "vendre",
+        "produit": "piment",
+        "quantite": 3,
+        "unite": "sachet"
+      }
+    },
+    {
+      "id": "p04",
+      "spoken": "Bon, le piment passe à deux cent vingt-cinq, hein",
+      "voice": "manon",
+      "speech_type": "filler",
+      "expected": {
+        "action": "changer_prix",
+        "produit": "piment",
+        "prix": 225
+      }
+    },
+    {
+      "id": "p05",
+      "spoken": "Reçu dix, dix mesures de gingembre",
+      "voice": "lucas",
+      "speech_type": "repetition",
+      "expected": {
+        "action": "reapprovisionner",
+        "produit": "gingembre",
+        "quantite": 10,
+        "unite": "mesure"
+      }
+    },
+    {
+      "id": "p06",
+      "spoken": "Vendu trois… non, quatre sachets de piment",
+      "voice": "clemence",
+      "speech_type": "correction",
+      "expected": {
+        "action": "vendre",
+        "produit": "piment",
+        "quantite": 4,
+        "unite": "sachet"
+      }
+    },
+    {
+      "id": "p07",
+      "spoken": "Crédit Maman Afi… … deux mille",
+      "voice": "manon",
+      "speech_type": "long_pause",
+      "expected": {
+        "action": "credit",
+        "client": "Maman Afi",
+        "montant": 2000
+      }
+    },
+    {
+      "id": "p08",
+      "spoken": "Vendu piment",
+      "voice": "lucas",
+      "speech_type": "incomplete",
+      "expected": {
+        "action": "vendre",
+        "produit": "piment",
+        "quantite_manquante": true
+      }
+    },
+    {
+      "id": "p09",
+      "spoken": "Le cube passe à soixante-quinze",
+      "voice": "clemence",
+      "speech_type": "hard_numbers",
+      "expected": {
+        "action": "changer_prix",
+        "produit": "cube",
+        "prix": 75
+      }
+    },
+    {
+      "id": "p10",
+      "spoken": "Le poivre passe à quatre-vingt-quinze",
+      "voice": "manon",
+      "speech_type": "hard_numbers",
+      "expected": {
+        "action": "changer_prix",
+        "produit": "poivre",
+        "prix": 95
+      }
+    },
+    {
+      "id": "p11",
+      "spoken": "Crédit Tante Koffi mille cinq cents",
+      "voice": "lucas",
+      "speech_type": "hard_numbers",
+      "expected": {
+        "action": "credit",
+        "client": "Tante Koffi",
+        "montant": 1500
+      }
+    },
+    {
+      "id": "p12",
+      "spoken": "Prix du piment",
+      "voice": "clemence",
+      "speech_type": "clean",
+      "expected": {
+        "action": "demander_prix",
+        "produit": "piment"
+      }
+    },
+    {
+      "id": "p13",
+      "spoken": "Évolution du piment",
+      "voice": "manon",
+      "speech_type": "clean",
+      "expected": {
+        "action": "evolution",
+        "produit": "piment"
+      }
+    },
+    {
+      "id": "p14",
+      "spoken": "Stock d'huile",
+      "voice": "lucas",
+      "speech_type": "clean",
+      "expected": {
+        "action": "demander_stock",
+        "produit": "huile"
+      }
+    },
+    {
+      "id": "p15",
+      "spoken": "Maman Afi a payé cinq cents",
+      "voice": "clemence",
+      "speech_type": "clean",
+      "expected": {
+        "action": "paiement",
+        "client": "Maman Afi",
+        "montant": 500
+      }
+    },
+    {
+      "id": "p16",
+      "spoken": "Qui me doit",
+      "voice": "manon",
+      "speech_type": "clean",
+      "expected": {
+        "action": "dettes"
+      }
+    },
+    {
+      "id": "p17",
+      "spoken": "Point du jour",
+      "voice": "lucas",
+      "speech_type": "clean",
+      "expected": {
+        "action": "point_du_jour"
+      }
+    },
+    {
+      "id": "p18",
+      "spoken": "Annule",
+      "voice": "clemence",
+      "speech_type": "clean",
+      "expected": {
+        "action": "annuler"
+      }
+    },
+    {
+      "id": "p19",
+      "spoken": "Reçu dix mesures de gingembre",
+      "voice": "manon",
+      "speech_type": "clean",
+      "expected": {
+        "action": "reapprovisionner",
+        "produit": "gingembre",
+        "quantite": 10,
+        "unite": "mesure"
+      }
+    },
+    {
+      "id": "p20",
+      "spoken": "Nouveau produit soumbala",
+      "voice": "lucas",
+      "speech_type": "clean",
+      "expected": {
+        "action": "nouveau_produit",
+        "produit": "soumbala"
+      }
+    },
+    {
+      "id": "p21",
+      "spoken": "Vendu deux kilos d'oignon à trois cents",
+      "voice": "clemence",
+      "speech_type": "clean",
+      "expected": {
+        "action": "vendre",
+        "produit": "oignon",
+        "quantite": 2,
+        "unite": "kilo",
+        "prix": 300
+      }
+    },
+    {
+      "id": "p22",
+      "spoken": "Euh… stock d'ail",
+      "voice": "manon",
+      "speech_type": "hesitation",
+      "expected": {
+        "action": "demander_stock",
+        "produit": "ail"
+      }
+    },
+    {
+      "id": "p23",
+      "spoken": "Alors, prix de l'huile, voilà",
+      "voice": "lucas",
+      "speech_type": "filler",
+      "expected": {
+        "action": "demander_prix",
+        "produit": "huile"
+      }
+    },
+    {
+      "id": "p24",
+      "spoken": "Reçu cinq, cinq tas de sel",
+      "voice": "clemence",
+      "speech_type": "repetition",
+      "expected": {
+        "action": "reapprovisionner",
+        "produit": "sel",
+        "quantite": 5,
+        "unite": "tas"
+      }
+    },
+    {
+      "id": "p25",
+      "spoken": "Le sel passe à cent… non, cent cinquante",
+      "voice": "manon",
+      "speech_type": "correction",
+      "expected": {
+        "action": "changer_prix",
+        "produit": "sel",
+        "prix": 150
+      }
+    },
+    {
+      "id": "p26",
+      "spoken": "Crédit Madame Adjovi… … trois mille",
+      "voice": "lucas",
+      "speech_type": "long_pause",
+      "expected": {
+        "action": "credit",
+        "client": "Madame Adjovi",
+        "montant": 3000
+      }
+    },
+    {
+      "id": "p27",
+      "spoken": "Vendu huile",
+      "voice": "clemence",
+      "speech_type": "incomplete",
+      "expected": {
+        "action": "vendre",
+        "produit": "huile",
+        "quantite_manquante": true
+      }
+    },
+    {
+      "id": "p28",
+      "spoken": "Tante Koffi a payé deux mille",
+      "voice": "manon",
+      "speech_type": "clean",
+      "expected": {
+        "action": "paiement",
+        "client": "Tante Koffi",
+        "montant": 2000
+      }
+    },
+    {
+      "id": "p29",
+      "spoken": "Qui me doit encore",
+      "voice": "lucas",
+      "speech_type": "clean",
+      "expected": {
+        "action": "dettes"
+      }
+    },
+    {
+      "id": "p30",
+      "spoken": "Faire le point",
+      "voice": "clemence",
+      "speech_type": "clean",
+      "expected": {
+        "action": "point_du_jour"
+      }
+    },
+    {
+      "id": "p31",
+      "spoken": "Non, annule",
+      "voice": "manon",
+      "speech_type": "clean",
+      "expected": {
+        "action": "annuler"
+      }
+    },
+    {
+      "id": "p32",
+      "spoken": "Évolution de l'ail",
+      "voice": "lucas",
+      "speech_type": "clean",
+      "expected": {
+        "action": "evolution",
+        "produit": "ail"
+      }
+    },
+    {
+      "id": "p33",
+      "spoken": "Vendu un sachet de cube à cinquante",
+      "voice": "clemence",
+      "speech_type": "clean",
+      "expected": {
+        "action": "vendre",
+        "produit": "cube",
+        "quantite": 1,
+        "unite": "sachet",
+        "prix": 50
+      }
+    },
+    {
+      "id": "p34",
+      "spoken": "Euh… Maman Afi a payé… cinq cents",
+      "voice": "manon",
+      "speech_type": "hesitation",
+      "expected": {
+        "action": "paiement",
+        "client": "Maman Afi",
+        "montant": 500
+      }
+    },
+    {
+      "id": "p35",
+      "spoken": "Bon, reçu vingt mesures de soumbala, hein",
+      "voice": "lucas",
+      "speech_type": "filler",
+      "expected": {
+        "action": "reapprovisionner",
+        "produit": "soumbala",
+        "quantite": 20,
+        "unite": "mesure"
+      }
+    },
+    {
+      "id": "p36",
+      "spoken": "Le gingembre passe à deux cent vingt-cinq",
+      "voice": "clemence",
+      "speech_type": "hard_numbers",
+      "expected": {
+        "action": "changer_prix",
+        "produit": "gingembre",
+        "prix": 225
+      }
+    }
+  ]
+}

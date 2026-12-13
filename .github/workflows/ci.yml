@@ -75,6 +75,13 @@ jobs:
       - name: Construire l'APK
         run: flutter build apk --release
 
+      - name: L'APK release n'embarque pas le corpus
+        run: |
+          if unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -E 'voice_bench/corpus|\.mp3'; then
+            echo "::error::Le corpus vocal ne doit pas être dans l'APK release."
+            exit 1
+          fi
+
       - name: Nommer l'APK
         run: mv build/app/outputs/flutter-apk/app-release.apk "ma-boutique-${GITHUB_REF_NAME//\//-}.apk"
 

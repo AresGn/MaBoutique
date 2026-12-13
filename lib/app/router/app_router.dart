@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
 
+import '../../debug/voice_bench/voice_bench_config.dart';
+import '../../debug/voice_bench/voice_bench_page.dart';
 import '../../features/backup/presentation/pages/backup_page.dart';
 import '../../features/invoices/presentation/pages/invoice_detail_page.dart';
 import '../../features/invoices/presentation/pages/invoices_page.dart';
@@ -65,6 +67,11 @@ class AppRouter {
                       path: 'backup',
                       builder: (context, state) => const BackupPage(),
                     ),
+                    if (voiceBenchEnabled)
+                      GoRoute(
+                        path: 'voice-bench',
+                        builder: (context, state) => const VoiceBenchPage(),
+                      ),
                   ],
                 ),
               ],
