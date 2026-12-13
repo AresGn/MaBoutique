@@ -1,0 +1,122 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/theme/app_theme.dart';
+import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/state/app_cubit.dart';
+import '../../../../core/widgets/buttons.dart';
+import '../../../../core/widgets/fields.dart';
+
+/// Réglages de la boutique. Pas de TVA, de seconde devise, d'imprimante, de
+/// comptes ni de synchronisation : hors version 1 (ADR 0001). Les montants
+/// sont en FCFA.
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({super.key});
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  late final TextEditingController _storeNameController;
+  late final TextEditingController _storePhoneController;
+
+  @override
+  void initState() {
+    super.initState();
+    final settings = context.read<AppCubit>().state.settings;
+    _storeNameController = TextEditingController(text: settings.storeName);
+    _storePhoneController = TextEditingController(text: settings.storePhone ?? '');
+  }
+
+  @override
+  void dispose() {
+    _storeNameController.dispose();
+    _storePhoneController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return BlocBuilder<AppCubit, AppState>(
+      builder: (context, state) {
+        final settings = state.settings;
+        return Scaffold(
+          appBar: AppBar(title: Text(l10n.tr('settings'))),
+          body: ListView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            children: [
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l10n.tr('storeSettings'), style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: AppSpacing.md),
+                      AppTextField(controller: _storeNameController, label: l10n.tr('storeName')),
+                      const SizedBox(height: AppSpacing.sm),
+                      AppTextField(
+                        controller: _storePhoneController,
+                        label: l10n.tr('storePhone'),
+                        keyboardType: TextInputType.phone,
+                      ),
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l10n.tr('allowNegativeStock')),
+                        value: settings.allowNegativeStock,
+                        onChanged: state.loading
+                            ? null
+                            : (value) => context
+                                .read<AppCubit>()
+                                .updateSettings(settings.copyWith(allowNegativeStock: value)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.backup_outlined),
+                  title: Text(l10n.tr('backup')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/settings/backup'),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              PrimaryButton(
+                label: l10n.tr('save'),
+                onPressed: state.loading
+                    ? null
+                    : () async {
+                        final name = _storeNameController.text.trim();
+                        final phone = _storePhoneController.text.trim();
+                        final updated = settings.copyWith(
+                          storeName: name.isEmpty ? settings.storeName : name,
+                          storePhone: phone,
+                          clearStorePhone: phone.isEmpty,
+                        );
+                        await context.read<AppCubit>().updateSettings(updated);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.tr('saved'))),
+                        );
+                      },
+              ),
+              if (state.error != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  state.error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

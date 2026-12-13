@@ -4,8 +4,8 @@
 
 Ma Boutique est une application Android hors ligne pour une vendeuse de condiments. Aujourd'hui, elle garde de tête son stock, ses prix et ce que lui doivent ses clients. L'application note tout cela à sa place, avec des photos, de gros boutons et une voix qui parle français. Elle n'a pas besoin de lire un seul mot.
 
-> **Statut : cadrage terminé, développement du 14 au 27 décembre 2026.**
-> Ce dépôt contient la spécification, l'architecture et le backlog. Le code Flutter arrivera avec l’import de [Mini-POS-Inventory-Flutter](https://github.com/cod95/Mini-POS-Inventory-Flutter) (voir [ADR 0001](docs/adr/0001-stack-et-architecture.md)).
+> **Statut : développement du 14 au 27 décembre 2026.**
+> Le code Flutter part de [Mini-POS-Inventory-Flutter](https://github.com/cod95/Mini-POS-Inventory-Flutter) (MIT), importé puis nettoyé (voir [ADR 0001](docs/adr/0001-stack-et-architecture.md)). Les écrans actuels sont encore ceux de Mini-POS ; l'interface sans lecture arrive avec le jalon M1.
 
 ---
 
@@ -153,6 +153,15 @@ L'application doit être utilisable au toucher dès le jour 8 ; la voix vient en
 
 Le détail des stories est dans le [backlog](docs/backlog.md) et le [plan](tasks/plan.md).
 
+## Lancer le projet
+
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs   # code Drift
+flutter test
+flutter build apk --release
+```
+
 ## Organisation du dépôt
 
 | Chemin | Contenu |
@@ -164,6 +173,7 @@ Le détail des stories est dans le [backlog](docs/backlog.md) et le [plan](tasks
 | [`docs/agents/`](docs/agents/) | Conventions pour les agents de code : tickets, labels, vocabulaire |
 | [`AGENTS.md`](AGENTS.md) | Règles du dépôt pour les assistants de code |
 | [`skills-lock.json`](skills-lock.json) | Skills d'agents, à restaurer avec `npx skills install -a cursor` |
+| [`LICENSE-MINI-POS`](LICENSE-MINI-POS) | Licence MIT du code repris de Mini-POS (© 2026 Amr Nabil) |
 
 ## Contribuer
 
