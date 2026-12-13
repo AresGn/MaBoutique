@@ -162,6 +162,10 @@ flutter test
 flutter build apk --release
 ```
 
+**Intégration continue** (`.github/workflows/ci.yml`) : chaque pull request et chaque push sur `main` vérifient le code Drift généré, l'analyse et les tests, puis construisent l'APK (artefact téléchargeable du run). Pousser un tag `v*` (par exemple `git tag v0.1.0 && git push origin v0.1.0`) publie une release GitHub avec l'APK.
+
+L'APK release est encore signé avec la clé de debug. Avant d'installer chez l'utilisatrice pour de bon, il faudra un keystore de production fourni par des secrets GitHub.
+
 ## Organisation du dépôt
 
 | Chemin | Contenu |

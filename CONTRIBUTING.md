@@ -77,6 +77,8 @@ flutter analyze
 flutter test
 ```
 
+La CI refait ces vérifications sur chaque pull request, plus la construction de l'APK. Une PR dont la CI est rouge n'est pas relue.
+
 ### 4. Commits
 
 Messages courts, en français, à l'impératif, avec la référence de la story :
