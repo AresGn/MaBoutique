@@ -2179,7 +2179,7 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
         false,
         type: DriftSqlType.string,
         requiredDuringInsert: false,
-        defaultValue: const Constant('LBP'),
+        defaultValue: const Constant('FCFA'),
       );
   static const VerificationMeta _exchangeRateAtSaleMeta =
       const VerificationMeta('exchangeRateAtSale');
@@ -2191,7 +2191,7 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
         false,
         type: DriftSqlType.double,
         requiredDuringInsert: false,
-        defaultValue: const Constant(89000),
+        defaultValue: const Constant(1),
       );
   static const VerificationMeta _customerNameMeta = const VerificationMeta(
     'customerName',
@@ -2543,15 +2543,10 @@ class Sale extends DataClass implements Insertable<Sale> {
   final String paymentMethod;
   final String status;
 
-  /// Snapshot of the store's secondary/display currency at the moment of
-  /// sale (see AppSettings.secondaryCurrencyCode) — subtotal/total/etc.
-  /// above stay expressed in the main currency; this is only used to also
-  /// print the converted amount on the receipt.
+  /// Seconde devise de Mini-POS, inutilisée (FCFA seul). Retirée par E0-S4.
   final String secondaryCurrencyCode;
 
-  /// Units of `secondaryCurrencyCode` equal to 1 unit of the sale's main
-  /// currency, snapshotted at checkout time so old receipts stay correct
-  /// even if the rate is changed later in Settings.
+  /// Taux de la seconde devise de Mini-POS, inutilisé. Retiré par E0-S4.
   final double exchangeRateAtSale;
 
   /// Free-text customer/client name typed at checkout, shown on the invoice.
@@ -3970,7 +3965,7 @@ class $AppSettingsTable extends AppSettings
         false,
         type: DriftSqlType.string,
         requiredDuringInsert: false,
-        defaultValue: const Constant('LBP'),
+        defaultValue: const Constant('FCFA'),
       );
   static const VerificationMeta _exchangeRateMeta = const VerificationMeta(
     'exchangeRate',
@@ -3982,7 +3977,7 @@ class $AppSettingsTable extends AppSettings
     false,
     type: DriftSqlType.double,
     requiredDuringInsert: false,
-    defaultValue: const Constant(89000),
+    defaultValue: const Constant(1),
   );
   static const VerificationMeta _taxEnabledMeta = const VerificationMeta(
     'taxEnabled',
@@ -4009,7 +4004,7 @@ class $AppSettingsTable extends AppSettings
     false,
     type: DriftSqlType.double,
     requiredDuringInsert: false,
-    defaultValue: const Constant(0.11),
+    defaultValue: const Constant(0),
   );
   static const VerificationMeta _receiptHeaderMeta = const VerificationMeta(
     'receiptHeader',
@@ -4021,7 +4016,7 @@ class $AppSettingsTable extends AppSettings
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    defaultValue: const Constant('Thank you!'),
+    defaultValue: const Constant(''),
   );
   static const VerificationMeta _receiptFooterMeta = const VerificationMeta(
     'receiptFooter',
@@ -4033,7 +4028,7 @@ class $AppSettingsTable extends AppSettings
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    defaultValue: const Constant('Visit us again'),
+    defaultValue: const Constant(''),
   );
   static const VerificationMeta _languageMeta = const VerificationMeta(
     'language',
@@ -4264,15 +4259,13 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   /// showing only sales from this point forward until changed again.
   final DateTime? lastReportReset;
 
-  /// The main currency products are priced in and sold with (e.g. 'USD').
+  /// Monnaie des prix et des ventes : FCFA.
   final String currency;
 
-  /// The second currency shown alongside `currency` on receipts (e.g. 'LBP').
+  /// Seconde devise de Mini-POS, inutilisée. Retirée par E0-S4.
   final String secondaryCurrencyCode;
 
-  /// Units of `secondaryCurrencyCode` equal to 1 unit of `currency`.
-  /// e.g. if currency=USD, secondaryCurrencyCode=LBP, and exchangeRate=89000,
-  /// then 1 USD = 89,000 LBP. Stays fixed until manually changed in Settings.
+  /// Taux de la seconde devise de Mini-POS, inutilisé. Retiré par E0-S4.
   final double exchangeRate;
   final bool taxEnabled;
   final double taxRate;

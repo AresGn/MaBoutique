@@ -41,7 +41,7 @@ class SalesReportRow {
 }
 
 /// Sales/cost/profit for a period. Only completed (non-returned) invoices
-/// count; amounts are in USD (storage currency) and exclude TVA.
+/// count; amounts are in FCFA.
 class PeriodSummary {
   const PeriodSummary({
     required this.invoiceCount,

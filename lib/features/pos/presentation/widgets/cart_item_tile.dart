@@ -59,7 +59,7 @@ class CartItemTile extends StatelessWidget {
                     child: Text(item.name, style: Theme.of(context).textTheme.titleMedium),
                   ),
                   Text(
-                    item.isFree ? 'Free' : AppFormatters.money(lineTotal, currency: currency),
+                    item.isFree ? 'Offert' : AppFormatters.money(lineTotal, currency: currency),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           color: item.isFree ? Theme.of(context).colorScheme.tertiary : null,
                           fontWeight: item.isFree ? FontWeight.w700 : null,
@@ -86,7 +86,7 @@ class CartItemTile extends StatelessWidget {
                   ),
                   if (!item.isFree)
                     Tooltip(
-                      message: 'Free goods',
+                      message: 'Offert',
                       child: OutlinedButton(
                         onPressed: onFree,
                         style: OutlinedButton.styleFrom(
@@ -98,7 +98,7 @@ class CartItemTile extends StatelessWidget {
                     ),
                   if (item.isFree)
                     Text(
-                      'Free goods',
+                      'Offert',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   if (!item.isFree)

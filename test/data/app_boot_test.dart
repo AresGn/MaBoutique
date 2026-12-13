@@ -48,10 +48,10 @@ void main() {
     );
 
     await LocalSalesRepository(db).checkout(
-      const SaleCheckoutInput(
+      SaleCheckoutInput(
         items: [
           CartItem(
-            productId: 0,
+            productId: id,
             name: 'Piment sec',
             sku: 'PIMENT',
             barcode: null,
@@ -65,32 +65,47 @@ void main() {
         taxRate: 0,
         paid: 600,
         paymentMethod: PaymentMethod.cash,
-      ).copyWithProduct(id),
+      ),
     );
 
     final product = await products.getProduct(id);
     expect(product!.stockQty, 7);
   });
-}
 
-extension on SaleCheckoutInput {
-  SaleCheckoutInput copyWithProduct(int productId) => SaleCheckoutInput(
+  test('aucune TVA n’est ajoutée, même sur un produit marqué taxable', () async {
+    final id = await LocalProductRepository(db).upsertProduct(
+      const ProductUpsertInput(
+        name: 'Huile',
+        sku: 'HUILE',
+        cost: 800,
+        price: 1000,
+        stockQty: 5,
+        taxable: true,
+      ),
+    );
+
+    final result = await LocalSalesRepository(db).checkout(
+      SaleCheckoutInput(
         items: [
-          for (final item in items)
-            CartItem(
-              productId: productId,
-              name: item.name,
-              sku: item.sku,
-              barcode: item.barcode,
-              cost: item.cost,
-              price: item.price,
-              qty: item.qty,
-            ),
+          CartItem(
+            productId: id,
+            name: 'Huile',
+            sku: 'HUILE',
+            barcode: null,
+            cost: 800,
+            price: 1000,
+            qty: 2,
+            taxable: true,
+          ),
         ],
-        orderDiscount: orderDiscount,
-        taxEnabled: taxEnabled,
-        taxRate: taxRate,
-        paid: paid,
-        paymentMethod: paymentMethod,
-      );
+        orderDiscount: 0,
+        taxEnabled: true,
+        taxRate: 0.18,
+        paid: 2000,
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
+
+    expect(result.total, 2000);
+  });
 }

@@ -28,7 +28,6 @@ class PosState extends Equatable {
     this.taxRate = 0.11,
     this.paid = 0,
     this.lastResult,
-    this.receiptProcessing = false,
     this.infoMessage,
   });
 
@@ -49,7 +48,6 @@ class PosState extends Equatable {
   final double taxRate;
   final double paid;
   final SaleCheckoutResult? lastResult;
-  final bool receiptProcessing;
   final String? infoMessage;
 
   double get subtotal {
@@ -77,7 +75,7 @@ class PosState extends Equatable {
 
   double get tax => MoneyCalculator.tax(
         taxableAmount: taxableSubtotal,
-        taxEnabled: true,
+        taxEnabled: false, // Pas de TVA en version 1 (#12).
         taxRate: taxRate,
       );
 
@@ -108,7 +106,6 @@ class PosState extends Equatable {
     double? paid,
     SaleCheckoutResult? lastResult,
     bool clearLastResult = false,
-    bool? receiptProcessing,
     String? infoMessage,
     bool clearInfoMessage = false,
   }) {
@@ -130,7 +127,6 @@ class PosState extends Equatable {
       taxRate: taxRate ?? this.taxRate,
       paid: paid ?? this.paid,
       lastResult: clearLastResult ? null : lastResult ?? this.lastResult,
-      receiptProcessing: receiptProcessing ?? this.receiptProcessing,
       infoMessage: clearInfoMessage ? null : infoMessage ?? this.infoMessage,
     );
   }
@@ -154,7 +150,6 @@ class PosState extends Equatable {
         taxRate,
         paid,
         lastResult,
-        receiptProcessing,
         infoMessage,
       ];
 }
@@ -335,7 +330,7 @@ class PosCubit extends Cubit<PosState> {
 
   Future<void> checkout() async {
     if (state.cart.isEmpty) {
-      emit(state.copyWith(error: 'Cart is empty'));
+      emit(state.copyWith(error: 'Le panier est vide'));
       return;
     }
     emit(state.copyWith(loading: true, clearError: true));
@@ -363,7 +358,7 @@ class PosCubit extends Cubit<PosState> {
           orderDiscount: 0,
           paid: 0,
           clearCustomerName: true,
-          infoMessage: 'Sale completed: ${result.invoiceNo}',
+          infoMessage: 'Vente enregistrée : ${result.invoiceNo}',
         ),
       );
 

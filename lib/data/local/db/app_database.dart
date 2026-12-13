@@ -127,17 +127,12 @@ class Sales extends Table {
 
   TextColumn get status => text()();
 
-  /// Snapshot of the store's secondary/display currency at the moment of
-  /// sale (see AppSettings.secondaryCurrencyCode) — subtotal/total/etc.
-  /// above stay expressed in the main currency; this is only used to also
-  /// print the converted amount on the receipt.
+  /// Seconde devise de Mini-POS, inutilisée (FCFA seul). Retirée par E0-S4.
   TextColumn get secondaryCurrencyCode =>
-      text().withDefault(const Constant('LBP'))();
+      text().withDefault(const Constant('FCFA'))();
 
-  /// Units of `secondaryCurrencyCode` equal to 1 unit of the sale's main
-  /// currency, snapshotted at checkout time so old receipts stay correct
-  /// even if the rate is changed later in Settings.
-  RealColumn get exchangeRateAtSale => real().withDefault(const Constant(89000))();
+  /// Taux de la seconde devise de Mini-POS, inutilisé. Retiré par E0-S4.
+  RealColumn get exchangeRateAtSale => real().withDefault(const Constant(1))();
 
   /// Free-text customer/client name typed at checkout, shown on the invoice.
   /// Independent of [customerId] (which is only used for the credit/balance
@@ -203,26 +198,24 @@ class AppSettings extends Table {
   /// showing only sales from this point forward until changed again.
   DateTimeColumn get lastReportReset => dateTime().nullable()();
 
-  /// The main currency products are priced in and sold with (e.g. 'USD').
+  /// Monnaie des prix et des ventes : FCFA.
   TextColumn get currency => text().withDefault(const Constant('FCFA'))();
 
-  /// The second currency shown alongside `currency` on receipts (e.g. 'LBP').
+  /// Seconde devise de Mini-POS, inutilisée. Retirée par E0-S4.
   TextColumn get secondaryCurrencyCode =>
-      text().withDefault(const Constant('LBP'))();
+      text().withDefault(const Constant('FCFA'))();
 
-  /// Units of `secondaryCurrencyCode` equal to 1 unit of `currency`.
-  /// e.g. if currency=USD, secondaryCurrencyCode=LBP, and exchangeRate=89000,
-  /// then 1 USD = 89,000 LBP. Stays fixed until manually changed in Settings.
-  RealColumn get exchangeRate => real().withDefault(const Constant(89000))();
+  /// Taux de la seconde devise de Mini-POS, inutilisé. Retiré par E0-S4.
+  RealColumn get exchangeRate => real().withDefault(const Constant(1))();
 
   BoolColumn get taxEnabled => boolean().withDefault(const Constant(false))();
 
-  RealColumn get taxRate => real().withDefault(const Constant(0.11))();
+  RealColumn get taxRate => real().withDefault(const Constant(0))();
 
-  TextColumn get receiptHeader => text().withDefault(const Constant('Thank you!'))();
+  TextColumn get receiptHeader => text().withDefault(const Constant(''))();
 
   TextColumn get receiptFooter =>
-      text().withDefault(const Constant('Visit us again'))();
+      text().withDefault(const Constant(''))();
 
   TextColumn get language => text().withDefault(const Constant('fr'))();
 

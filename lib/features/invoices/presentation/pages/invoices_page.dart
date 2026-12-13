@@ -101,13 +101,13 @@ class _InvoicesPageState extends State<InvoicesPage> {
     String filterLabel(_InvoiceTypeFilter f) {
       switch (f) {
         case _InvoiceTypeFilter.all:
-          return 'All';
+          return 'Tout';
         case _InvoiceTypeFilter.sales:
-          return 'Sales';
+          return 'Ventes';
         case _InvoiceTypeFilter.returns:
-          return 'Returns';
+          return 'Retours';
         case _InvoiceTypeFilter.cancelled:
-          return 'Cancelled';
+          return 'Annulées';
       }
     }
 
@@ -128,7 +128,7 @@ class _InvoicesPageState extends State<InvoicesPage> {
               onSubmitted: (_) => _load(),
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                hintText: 'Search invoice no. or customer',
+                hintText: 'Chercher un numéro de vente ou un client',
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.clear),
                   onPressed: () {
@@ -164,7 +164,7 @@ class _InvoicesPageState extends State<InvoicesPage> {
                 : _error != null
                     ? EmptyState(message: _error!)
                     : rows.isEmpty
-                        ? EmptyState(message: 'No invoices')
+                        ? EmptyState(message: 'Aucune vente')
                         : RefreshIndicator(
                             onRefresh: _load,
                             child: ListView.separated(

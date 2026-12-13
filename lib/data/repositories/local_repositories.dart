@@ -81,7 +81,7 @@ class LocalProductRepository implements ProductRepository {
           .getSingleOrNull();
 
       if (product == null) {
-        throw AppException('Product not found');
+        throw AppException('Produit introuvable');
       }
 
       var newQty = product.stockQty + input.qtyChange;
@@ -223,7 +223,7 @@ class LocalProductRepository implements ProductRepository {
                 productId: id,
                 type: StockMovementType.add.value,
                 qtyChange: input.stockQty,
-                reason: const Value('Opening stock'),
+                reason: const Value('Stock de départ'),
                 createdAt: Value(now),
               ),
             );
@@ -260,7 +260,7 @@ class LocalProductRepository implements ProductRepository {
               productId: input.id!,
               type: StockMovementType.adjust.value,
               qtyChange: input.stockQty - existing.stockQty,
-              reason: const Value('Edit product'),
+              reason: const Value('Modification du produit'),
               createdAt: Value(now),
             ),
           );
@@ -302,7 +302,7 @@ class LocalSalesRepository implements SalesRepository {
   @override
   Future<SaleCheckoutResult> checkout(SaleCheckoutInput input) async {
     if (input.items.isEmpty) {
-      throw AppException('Cart is empty');
+      throw AppException('Le panier est vide');
     }
 
     return _db.transaction(() async {
@@ -324,11 +324,11 @@ class LocalSalesRepository implements SalesRepository {
       for (final item in input.items) {
         final product = productById[item.productId];
         if (product == null) {
-          throw AppException('Product ${item.name} no longer exists');
+          throw AppException('Le produit ${item.name} n’existe plus');
         }
         wantedQty[item.productId] = (wantedQty[item.productId] ?? 0) + item.qty;
         if (!allowNegativeStock && product.stockQty < wantedQty[item.productId]!) {
-          throw AppException('Insufficient stock for ${item.name}');
+          throw AppException('Stock insuffisant pour ${item.name}');
         }
       }
       final stockLeft = {for (final product in products) product.id: product.stockQty};
@@ -364,7 +364,7 @@ class LocalSalesRepository implements SalesRepository {
       );
       final tax = MoneyCalculator.tax(
         taxableAmount: taxableSubtotal,
-        taxEnabled: true,
+        taxEnabled: false, // Pas de TVA en version 1 (#12).
         taxRate: input.taxRate,
       );
       final total = MoneyCalculator.orderTotal(
@@ -397,8 +397,8 @@ class LocalSalesRepository implements SalesRepository {
               changeAmount: change,
               paymentMethod: input.paymentMethod.value,
               status: SaleStatus.completed.value,
-              secondaryCurrencyCode: Value(settings?.secondaryCurrencyCode ?? 'LBP'),
-              exchangeRateAtSale: Value(settings?.exchangeRate ?? 89000),
+              secondaryCurrencyCode: Value(settings?.secondaryCurrencyCode ?? 'FCFA'),
+              exchangeRateAtSale: Value(settings?.exchangeRate ?? 1),
             ),
           );
 
@@ -435,7 +435,7 @@ class LocalSalesRepository implements SalesRepository {
                 productId: product.id,
                 type: StockMovementType.sale.value,
                 qtyChange: -item.qty,
-                reason: Value(item.isFree ? 'Sale $invoiceNo (free goods)' : 'Sale $invoiceNo'),
+                reason: Value(item.isFree ? 'Vente $invoiceNo (offert)' : 'Vente $invoiceNo'),
                 createdAt: Value(now),
               ),
             );
@@ -535,14 +535,14 @@ class LocalSalesRepository implements SalesRepository {
   @override
   Future<ReturnResult> returnItems({required int saleId, required List<ReturnItemInput> items}) {
     if (items.isEmpty) {
-      throw AppException('Select at least one item');
+      throw AppException('Choisissez au moins un article');
     }
 
     return _db.transaction(() async {
       final sale = await (_db.select(_db.sales)..where((tbl) => tbl.id.equals(saleId)))
           .getSingleOrNull();
       if (sale == null) {
-        throw AppException('Sale not found');
+        throw AppException('Vente introuvable');
       }
       if (sale.invoiceNo.startsWith('RET-')) {
         throw AppException('A return document cannot be returned');
@@ -579,7 +579,7 @@ class LocalSalesRepository implements SalesRepository {
       for (final input in items) {
         final original = saleItemById[input.saleItemId];
         if (original == null) {
-          throw AppException('Invalid return item');
+          throw AppException('Article de retour invalide');
         }
         final available = original.qty - (alreadyReturned[original.id] ?? 0);
         if (input.qty <= 0 || input.qty > available) {
@@ -675,7 +675,7 @@ class LocalSalesRepository implements SalesRepository {
                   productId: product.id,
                   type: StockMovementType.returnSale.value,
                   qtyChange: qty,
-                  reason: Value('Return ${sale.invoiceNo}'),
+                  reason: Value('Retour ${sale.invoiceNo}'),
                   createdAt: Value(now),
                 ),
               );
@@ -721,7 +721,7 @@ class LocalSalesRepository implements SalesRepository {
       final sale = await (_db.select(_db.sales)..where((tbl) => tbl.id.equals(saleId)))
           .getSingleOrNull();
       if (sale == null) {
-        throw AppException('Sale not found');
+        throw AppException('Vente introuvable');
       }
       if (sale.invoiceNo.startsWith('RET-')) {
         throw AppException('A return document cannot be cancelled');
@@ -751,7 +751,7 @@ class LocalSalesRepository implements SalesRepository {
                 productId: product.id,
                 type: StockMovementType.returnSale.value,
                 qtyChange: item.qty,
-                reason: Value('Cancel ${sale.invoiceNo}'),
+                reason: Value('Annulation ${sale.invoiceNo}'),
                 createdAt: Value(now),
               ),
             );

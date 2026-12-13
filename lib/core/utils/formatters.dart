@@ -8,17 +8,11 @@ class AppFormatters {
   /// [exchangeRate] : taux de la seconde devise de Mini-POS, inutilisé en FCFA.
   static String money(
     double valueInUsd, {
-    String currency = 'USD',
+    String currency = 'FCFA',
     double exchangeRate = 1,
   }) {
-    if (currency == 'FCFA') {
-      // Le FCFA n'a pas de centimes : « 1 500 FCFA ».
-      return '${NumberFormat.decimalPattern('fr').format(valueInUsd.round())} FCFA';
-    }
-    final displayValue = currency == 'LBP' ? valueInUsd * exchangeRate : valueInUsd;
-    final decimals = currency == 'LBP' ? 0 : 2;
-    final format = NumberFormat.currency(symbol: '$currency ', decimalDigits: decimals);
-    return format.format(displayValue);
+    // Le FCFA n'a pas de centimes : « 1 500 FCFA ».
+    return '${NumberFormat.decimalPattern('fr').format(valueInUsd.round())} $currency';
   }
 
   /// Convertit un montant saisi dans la monnaie d'affichage vers la monnaie de stockage.
@@ -27,9 +21,6 @@ class AppFormatters {
     required String currency,
     required double exchangeRate,
   }) {
-    if (currency == 'LBP' && exchangeRate > 0) {
-      return valueInCurrentCurrency / exchangeRate;
-    }
     return valueInCurrentCurrency;
   }
 
