@@ -138,12 +138,12 @@ class AppSettingsModel extends Equatable {
     storeName: 'Ma Boutique',
     storePhone: null,
     currency: 'FCFA',
-    secondaryCurrencyCode: 'LBP',
-    exchangeRate: 89000,
+    secondaryCurrencyCode: 'FCFA',
+    exchangeRate: 1,
     taxEnabled: false,
-    taxRate: 0.11,
-    receiptHeader: 'Thank you!',
-    receiptFooter: 'Visit us again',
+    taxRate: 0,
+    receiptHeader: '',
+    receiptFooter: '',
     language: 'fr',
     allowNegativeStock: false,
     lastReportReset: null,
@@ -424,7 +424,7 @@ class FreeGoodsRow extends Equatable {
   final String productName;
   final int qty;
 
-  /// What the free goods cost the shop (USD).
+  /// What the free goods cost the shop (FCFA).
   final double cost;
 
   @override

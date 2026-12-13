@@ -74,7 +74,7 @@ class _ProductsView extends StatelessWidget {
                     scrollDirection: Axis.horizontal,
                     children: [
                       FilterChip(
-                        label: const Text('All'),
+                        label: const Text('Tout'),
                         selected: state.filter.categoryId == null,
                         onSelected: (_) => context.read<ProductsCubit>().applyFilter(categoryId: -1),
                       ),
@@ -135,7 +135,7 @@ class _ProductsView extends StatelessWidget {
                               context: context,
                               builder: (context) => AlertDialog(
                                 title: Text(l10n.tr('delete')),
-                                content: Text('Delete ${product.name}?'),
+                                content: Text('Supprimer ${product.name} ?'),
                                 actions: [
                                   TextButton(
                                     onPressed: () => Navigator.of(context).pop(false),
@@ -307,29 +307,14 @@ class _ProductsView extends StatelessWidget {
     final currency = appState.settings.currency;
     final exchangeRate = appState.settings.exchangeRate;
 
-    // Prix stockés dans la monnaie de stockage, affichés dans la monnaie courante.
-    final existingCostDisplay = existing != null
-        ? (currency == 'LBP' ? existing.cost * exchangeRate : existing.cost)
-        : 0.0;
-    final existingPriceDisplay = existing != null
-        ? (currency == 'LBP' ? existing.price * exchangeRate : existing.price)
-        : 0.0;
-
+    // Montants entiers en FCFA (pas de centimes).
     final name = TextEditingController(text: existing?.name ?? '');
     final sku = TextEditingController(text: existing?.sku ?? '');
-    final cost = TextEditingController(
-      text: existing == null
-          ? '0.00'
-          : (currency == 'LBP' ? existingCostDisplay.toStringAsFixed(0) : existingCostDisplay.toStringAsFixed(2)),
-    );
-    final price = TextEditingController(
-      text: existing == null
-          ? '0.00'
-          : (currency == 'LBP' ? existingPriceDisplay.toStringAsFixed(0) : existingPriceDisplay.toStringAsFixed(2)),
-    );
+    final cost = TextEditingController(text: (existing?.cost ?? 0).toStringAsFixed(0));
+    final price = TextEditingController(text: (existing?.price ?? 0).toStringAsFixed(0));
     final stock = TextEditingController(text: '${existing?.stockQty ?? 0}');
     final low = TextEditingController(text: '${existing?.lowStockThreshold ?? 5}');
-    final unit = TextEditingController(text: existing?.unit ?? 'piece');
+    final unit = TextEditingController(text: existing?.unit ?? 'sachet');
     final notes = TextEditingController(text: existing?.notes ?? '');
     final imageUrlController = TextEditingController(
       text: (existing?.imagePath?.startsWith('http') ?? false) ? existing!.imagePath! : '',
@@ -337,7 +322,6 @@ class _ProductsView extends StatelessWidget {
     int? categoryId = existing?.categoryId;
     var categories = List<CategoryModel>.of(state.categories);
     String? pickedImagePath = existing?.imagePath;
-    bool isTaxable = existing?.taxable ?? false;
 
     final picker = ImagePicker();
 
@@ -373,7 +357,7 @@ class _ProductsView extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      existing == null ? 'Add product' : 'Edit product',
+                      existing == null ? 'Ajouter un produit' : 'Modifier le produit',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: AppSpacing.md),
@@ -394,7 +378,7 @@ class _ProductsView extends StatelessWidget {
                                     children: [
                                       ListTile(
                                         leading: const Icon(Icons.photo_library_outlined),
-                                        title: const Text('Choose from gallery'),
+                                        title: const Text('Choisir dans la galerie'),
                                         onTap: () {
                                           Navigator.of(ctx).pop();
                                           pickImage(ImageSource.gallery);
@@ -402,7 +386,7 @@ class _ProductsView extends StatelessWidget {
                                       ),
                                       ListTile(
                                         leading: const Icon(Icons.camera_alt_outlined),
-                                        title: const Text('Take a photo'),
+                                        title: const Text('Prendre une photo'),
                                         onTap: () {
                                           Navigator.of(ctx).pop();
                                           pickImage(ImageSource.camera);
@@ -411,7 +395,7 @@ class _ProductsView extends StatelessWidget {
                                       if (pickedImagePath != null)
                                         ListTile(
                                           leading: const Icon(Icons.delete_outline),
-                                          title: const Text('Remove image'),
+                                          title: const Text('Retirer la photo'),
                                           onTap: () {
                                             Navigator.of(ctx).pop();
                                             setState(() {
@@ -451,7 +435,7 @@ class _ProductsView extends StatelessWidget {
                             children: [
                               AppTextField(
                                 controller: imageUrlController,
-                                label: 'Image URL (https://...)',
+                                label: 'Adresse de l’image (https://...)',
                                 onChanged: (url) {
                                   final trimmed = url.trim();
                                   if (trimmed.startsWith('http')) {
@@ -461,7 +445,7 @@ class _ProductsView extends StatelessWidget {
                               ),
                               const SizedBox(height: AppSpacing.xs),
                               Text(
-                                'Paste an internet image URL, or tap the thumbnail to pick from camera/gallery.',
+                                'Collez l’adresse d’une image, ou touchez la vignette pour prendre ou choisir une photo.',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ],
@@ -471,9 +455,9 @@ class _ProductsView extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.md),
 
-                    AppTextField(controller: name, label: 'Name'),
+                    AppTextField(controller: name, label: 'Nom'),
                     const SizedBox(height: AppSpacing.sm),
-                    AppTextField(controller: sku, label: 'SKU'),
+                    AppTextField(controller: sku, label: 'Référence'),
                     const SizedBox(height: AppSpacing.sm),
                     AppDropdown<int?>(
                       label: context.l10n.tr('fieldCategory'),
@@ -502,19 +486,12 @@ class _ProductsView extends StatelessWidget {
                       },
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    SwitchListTile.adaptive(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(context.l10n.tr('tva')),
-                      value: isTaxable,
-                      onChanged: (value) => setState(() => isTaxable = value),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
                     Row(
                       children: [
                         Expanded(
                           child: AppTextField(
                             controller: cost,
-                            label: 'Cost ($currency)',
+                            label: 'Prix d’achat ($currency)',
                             keyboardType: TextInputType.number,
                           ),
                         ),
@@ -522,7 +499,7 @@ class _ProductsView extends StatelessWidget {
                         Expanded(
                           child: AppTextField(
                             controller: price,
-                            label: 'Price ($currency)',
+                            label: 'Prix de vente ($currency)',
                             keyboardType: TextInputType.number,
                           ),
                         ),
@@ -536,7 +513,7 @@ class _ProductsView extends StatelessWidget {
                         Expanded(
                           child: AppTextField(
                             controller: low,
-                            label: 'Low stock threshold',
+                            label: 'Seuil de stock bas',
                             keyboardType: TextInputType.number,
                           ),
                         ),
@@ -545,7 +522,7 @@ class _ProductsView extends StatelessWidget {
                     const SizedBox(height: AppSpacing.sm),
                     Row(
                       children: [
-                        Expanded(child: AppTextField(controller: unit, label: 'Unit (piece/kg)')),
+                        Expanded(child: AppTextField(controller: unit, label: 'Unité (tas, mesure, sachet, kilo)')),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(child: AppTextField(controller: notes, label: 'Notes')),
                       ],
@@ -580,7 +557,7 @@ class _ProductsView extends StatelessWidget {
                           unit: unit.text.trim().isEmpty ? 'piece' : unit.text.trim(),
                           notes: notes.text.trim().isEmpty ? null : notes.text.trim(),
                           imagePath: pickedImagePath,
-                          taxable: isTaxable,
+                          taxable: false,
                         );
                         await cubit.saveProduct(input);
                         if (context.mounted) Navigator.of(context).pop();
@@ -619,7 +596,7 @@ class _ProductsView extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Stock action • ${product.name}'),
+                  Text('Mouvement de stock • ${product.name}'),
                   const SizedBox(height: AppSpacing.md),
                   AppDropdown<StockMovementType>(
                     label: 'Action',
@@ -633,9 +610,9 @@ class _ProductsView extends StatelessWidget {
                     },
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  AppTextField(controller: qty, label: 'Quantity', keyboardType: TextInputType.number),
+                  AppTextField(controller: qty, label: 'Quantité', keyboardType: TextInputType.number),
                   const SizedBox(height: AppSpacing.sm),
-                  AppTextField(controller: reason, label: 'Reason'),
+                  AppTextField(controller: reason, label: 'Raison'),
                   const SizedBox(height: AppSpacing.lg),
                   PrimaryButton(
                     label: context.l10n.tr('save'),
@@ -692,7 +669,7 @@ class _ImagePickerPlaceholder extends StatelessWidget {
           Icon(Icons.add_photo_alternate_outlined, color: colorScheme.primary, size: 32),
           const SizedBox(height: 4),
           Text(
-            'Add Image',
+            'Ajouter une photo',
             style: TextStyle(color: colorScheme.primary, fontSize: 11, fontWeight: FontWeight.w600),
           ),
         ],

@@ -107,7 +107,7 @@ class InvoiceDetailCubit extends Cubit<InvoiceDetailState> {
     try {
       final detail = await _salesRepository.getInvoiceDetail(saleId);
       if (detail == null) {
-        emit(state.copyWith(loading: false, error: 'Invoice not found'));
+        emit(state.copyWith(loading: false, error: 'Vente introuvable'));
         return;
       }
 

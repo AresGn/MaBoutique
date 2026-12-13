@@ -64,28 +64,3 @@ class SecretHasher {
     return diff == 0;
   }
 }
-
-/// Minimum quality for passwords (admin) and PINs (cashier).
-class SecretPolicy {
-  SecretPolicy._();
-
-  static const Set<String> _weak = {
-    '1234', '0000', '1111', '2222', '4321', '123456', '000000', '111111',
-    '12345678', 'admin', 'admin123', 'password', 'qwerty', '123123',
-  };
-
-  /// Returns a message (Arabic + English) when [secret] is not acceptable.
-  static String? check(String secret, {required bool isAdmin}) {
-    final s = secret.trim();
-    if (isAdmin && s.length < 6) {
-      return 'Le mot de passe doit avoir au moins 6 caractères';
-    }
-    if (!isAdmin && s.length < 4) {
-      return 'Le code PIN doit avoir au moins 4 chiffres';
-    }
-    if (_weak.contains(s.toLowerCase())) {
-      return 'Ce code est trop courant, choisissez-en un autre';
-    }
-    return null;
-  }
-}

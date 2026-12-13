@@ -117,7 +117,6 @@ class _PosView extends StatelessWidget {
                               child: _CartPane(
                                 state: state,
                                 currency: appState.settings.currency,
-                                isAdmin: true,
                               ),
                             ),
                           ],
@@ -140,7 +139,6 @@ class _PosView extends StatelessWidget {
                             child: _CartPane(
                               state: state,
                               currency: appState.settings.currency,
-                              isAdmin: true,
                             ),
                           ),
                         ],
@@ -192,12 +190,10 @@ class _CartPane extends StatelessWidget {
   const _CartPane({
     required this.state,
     required this.currency,
-    required this.isAdmin,
   });
 
   final PosState state;
   final String currency;
-  final bool isAdmin;
 
   @override
   Widget build(BuildContext context) {
@@ -227,7 +223,7 @@ class _CartPane extends StatelessWidget {
               return CartItemTile(
                 item: item,
                 currency: currency,
-                canEditPrice: isAdmin,
+                canEditPrice: true,
                 onIncrease: () =>
                     context.read<PosCubit>().updateItemQty(item.productId, item.qty + 1, free: item.isFree),
                 onDecrease: () =>
@@ -466,7 +462,7 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          state.infoMessage ?? 'Sale completed: ${state.lastResult!.invoiceNo}',
+                          state.infoMessage ?? 'Vente enregistrée : ${state.lastResult!.invoiceNo}',
                           style: TextStyle(color: Theme.of(context).colorScheme.primary),
                         ),
                         const SizedBox(height: AppSpacing.xs),

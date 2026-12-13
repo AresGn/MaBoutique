@@ -45,7 +45,7 @@ class _InvoiceDetailView extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('Back'),
+            child: Text('Retour'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -87,7 +87,6 @@ class _InvoiceDetailView extends StatelessWidget {
         final customerLabel = (sale.customerName == null || sale.customerName!.trim().isEmpty)
             ? l10n.tr('noName')
             : sale.customerName!.trim();
-        final preTaxTotal = sale.total - sale.taxTotal;
         final itemCount = detail.items.fold<int>(0, (sum, item) => sum + item.qty);
         final cubit = context.read<InvoiceDetailCubit>();
         final busy = state.working || state.returning;
@@ -117,7 +116,7 @@ class _InvoiceDetailView extends StatelessWidget {
               const SizedBox(height: AppSpacing.xs),
               Text('${l10n.tr('customerName')}: $customerLabel'),
               if ((sale.cashierName ?? '').isNotEmpty)
-                Text('${'Cashier'}: ${sale.cashierName}'),
+                Text('Vendu par : ${sale.cashierName}'),
               const SizedBox(height: AppSpacing.md),
               Card(
                 child: Padding(
@@ -165,20 +164,6 @@ class _InvoiceDetailView extends StatelessWidget {
                                       child: Row(
                                         children: [
                                           Flexible(child: Text(item.nameSnapshot)),
-                                          if (item.taxable) ...[
-                                            const SizedBox(width: 4),
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                                              decoration: BoxDecoration(
-                                                border: Border.all(color: Theme.of(context).colorScheme.outline),
-                                                borderRadius: BorderRadius.circular(4),
-                                              ),
-                                              child: Text(
-                                                'TVA',
-                                                style: Theme.of(context).textTheme.labelSmall,
-                                              ),
-                                            ),
-                                          ],
                                         ],
                                       ),
                                     ),
@@ -186,11 +171,11 @@ class _InvoiceDetailView extends StatelessWidget {
                                       child: Text('${item.qty}', textAlign: TextAlign.center),
                                     ),
                                     Expanded(
-                                      child: Text(item.isFree ? 'Free' : item.priceSnapshot.toStringAsFixed(2),
+                                      child: Text(item.isFree ? 'Offert' : item.priceSnapshot.toStringAsFixed(2),
                                           textAlign: TextAlign.end),
                                     ),
                                     Expanded(
-                                      child: Text(item.isFree ? 'Free' : item.lineTotal.toStringAsFixed(2),
+                                      child: Text(item.isFree ? 'Offert' : item.lineTotal.toStringAsFixed(2),
                                           textAlign: TextAlign.end),
                                     ),
                                   ],
@@ -199,7 +184,7 @@ class _InvoiceDetailView extends StatelessWidget {
                                   Padding(
                                     padding: const EdgeInsets.only(top: 2),
                                     child: Text(
-                                      'Returned $returned of ${item.qty}',
+                                      '$returned rendu(s) sur ${item.qty}',
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodySmall
@@ -238,25 +223,10 @@ class _InvoiceDetailView extends StatelessWidget {
                       const Divider(),
                       _totalLine(
                         context,
-                        l10n.tr('totalUsd'),
-                        AppFormatters.money(preTaxTotal, currency: 'USD'),
+                        l10n.tr('total'),
+                        AppFormatters.money(sale.total, currency: settings.currency),
+                        bold: true,
                       ),
-                      _totalLine(
-                        context,
-                        l10n.tr('totalLbp'),
-                        AppFormatters.money(
-                          preTaxTotal,
-                          currency: 'LBP',
-                          exchangeRate: sale.exchangeRateAtSale,
-                        ),
-                      ),
-                      if (sale.taxTotal != 0)
-                        _totalLine(
-                          context,
-                          l10n.tr('totalAfterTax'),
-                          AppFormatters.money(sale.total, currency: 'USD'),
-                          bold: true,
-                        ),
                       _totalLine(context, l10n.tr('itemCount'), '$itemCount'),
                     ],
                   ),
@@ -277,9 +247,9 @@ class _InvoiceDetailView extends StatelessWidget {
                       ? () async {
                           final ok = await _confirm(
                             context,
-                            title: 'Confirm return',
-                            message: 'The selected items go back to stock and are deducted from sales and profit.',
-                            confirmLabel: 'Confirm',
+                            title: 'Confirmer le retour',
+                            message: 'Les articles choisis reviennent en stock et sont retirés des ventes.',
+                            confirmLabel: 'Confirmer',
                           );
                           if (ok) await cubit.submitReturn();
                         }
@@ -299,14 +269,14 @@ class _InvoiceDetailView extends StatelessWidget {
                       : () async {
                           final ok = await _confirm(
                             context,
-                            title: 'Cancel invoice',
-                            message: 'The whole invoice is voided, all items go back to stock and it no longer counts in reports.',
-                            confirmLabel: 'Cancel invoice',
+                            title: 'Annuler la vente',
+                            message: 'Toute la vente est annulée, les articles reviennent en stock et elle ne compte plus dans le point.',
+                            confirmLabel: 'Annuler la vente',
                           );
                           if (ok) await cubit.cancelInvoice();
                         },
                   icon: const Icon(Icons.cancel_outlined),
-                  label: Text('Cancel invoice'),
+                  label: Text('Annuler la vente'),
                 ),
               ],
               if (state.lastReturnInvoice != null) ...[
@@ -319,7 +289,7 @@ class _InvoiceDetailView extends StatelessWidget {
               if (state.info == 'cancelled') ...[
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  'Invoice cancelled and stock restored.',
+                  'Vente annulée, stock remis.',
                   style: TextStyle(color: Theme.of(context).colorScheme.primary),
                 ),
               ],
