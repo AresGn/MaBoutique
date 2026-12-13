@@ -7,6 +7,7 @@ import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/state/app_cubit.dart';
 import '../../../../core/widgets/buttons.dart';
 import '../../../../core/widgets/fields.dart';
+import '../../../../debug/voice_bench/voice_bench_config.dart';
 
 /// Réglages de la boutique. Pas de TVA, de seconde devise, d'imprimante, de
 /// comptes ni de synchronisation : hors version 1 (ADR 0001). Les montants
@@ -86,6 +87,17 @@ class _SettingsPageState extends State<SettingsPage> {
                   onTap: () => context.push('/settings/backup'),
                 ),
               ),
+              if (voiceBenchEnabled) ...[
+                const SizedBox(height: AppSpacing.md),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.mic_none),
+                    title: const Text('Banc d’essai voix'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/settings/voice-bench'),
+                  ),
+                ),
+              ],
               const SizedBox(height: AppSpacing.md),
               PrimaryButton(
                 label: l10n.tr('save'),

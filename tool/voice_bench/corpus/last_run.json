@@ -1,0 +1,389 @@
+{
+  "understood_first_try": 0.9444444444444444,
+  "by_speech_type": {
+    "clean": 1.0,
+    "hesitation": 1.0,
+    "filler": 0.6666666666666666,
+    "repetition": 1.0,
+    "correction": 1.0,
+    "long_pause": 1.0,
+    "incomplete": 0.5,
+    "hard_numbers": 1.0
+  },
+  "results": [
+    {
+      "id": "p01",
+      "speech_type": "clean",
+      "spoken": "Nouveau produit piment sec",
+      "transcript": "nouveau produit piment sec",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p02",
+      "speech_type": "clean",
+      "spoken": "Vendu trois sachets de piment à deux cents",
+      "transcript": "vendu 3 sachets de piment à 200",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p03",
+      "speech_type": "hesitation",
+      "spoken": "Euh… vendu trois sachets de… de piment",
+      "transcript": "vendu 3 sachets de de piment",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p04",
+      "speech_type": "filler",
+      "spoken": "Bon, le piment passe à deux cent vingt-cinq, hein",
+      "transcript": "bon le piment passe à 225 hein",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p05",
+      "speech_type": "repetition",
+      "spoken": "Reçu dix, dix mesures de gingembre",
+      "transcript": "reçu 10 10 mesures de gingembre",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p06",
+      "speech_type": "correction",
+      "spoken": "Vendu trois… non, quatre sachets de piment",
+      "transcript": "vendu 3 non 4 sachets de piment",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p07",
+      "speech_type": "long_pause",
+      "spoken": "Crédit Maman Afi… … deux mille",
+      "transcript": "crédit maman afi 2000",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p08",
+      "speech_type": "incomplete",
+      "spoken": "Vendu piment",
+      "transcript": "vent du piment",
+      "understood": false,
+      "mismatches": [
+        "action"
+      ]
+    },
+    {
+      "id": "p09",
+      "speech_type": "hard_numbers",
+      "spoken": "Le cube passe à soixante-quinze",
+      "transcript": "le cube passe à 75",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p10",
+      "speech_type": "hard_numbers",
+      "spoken": "Le poivre passe à quatre-vingt-quinze",
+      "transcript": "le poivre passe à 95",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p11",
+      "speech_type": "hard_numbers",
+      "spoken": "Crédit Tante Koffi mille cinq cents",
+      "transcript": "crédit tante koffi 1500",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p12",
+      "speech_type": "clean",
+      "spoken": "Prix du piment",
+      "transcript": "prix du piment",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p13",
+      "speech_type": "clean",
+      "spoken": "Évolution du piment",
+      "transcript": "évolution du piment",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p14",
+      "speech_type": "clean",
+      "spoken": "Stock d'huile",
+      "transcript": "stock d'huile",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p15",
+      "speech_type": "clean",
+      "spoken": "Maman Afi a payé cinq cents",
+      "transcript": "maman afi a payé 500",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p16",
+      "speech_type": "clean",
+      "spoken": "Qui me doit",
+      "transcript": "qui me doit",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p17",
+      "speech_type": "clean",
+      "spoken": "Point du jour",
+      "transcript": "point du jour",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p18",
+      "speech_type": "clean",
+      "spoken": "Annule",
+      "transcript": "annule",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p19",
+      "speech_type": "clean",
+      "spoken": "Reçu dix mesures de gingembre",
+      "transcript": "reçu 10 mesures de gingembre",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p20",
+      "speech_type": "clean",
+      "spoken": "Nouveau produit soumbala",
+      "transcript": "nouveau produit sumbala",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p21",
+      "speech_type": "clean",
+      "spoken": "Vendu deux kilos d'oignon à trois cents",
+      "transcript": "vendu 2 kilos d'oignons à 300",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p22",
+      "speech_type": "hesitation",
+      "spoken": "Euh… stock d'ail",
+      "transcript": "hum stock d'ail",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p23",
+      "speech_type": "filler",
+      "spoken": "Alors, prix de l'huile, voilà",
+      "transcript": "alors pris de l'huile voilà",
+      "understood": false,
+      "mismatches": [
+        "action"
+      ]
+    },
+    {
+      "id": "p24",
+      "speech_type": "repetition",
+      "spoken": "Reçu cinq, cinq tas de sel",
+      "transcript": "reçu 5 5 tas de sel",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p25",
+      "speech_type": "correction",
+      "spoken": "Le sel passe à cent… non, cent cinquante",
+      "transcript": "le sel passe à 100 non 150",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p26",
+      "speech_type": "long_pause",
+      "spoken": "Crédit Madame Adjovi… … trois mille",
+      "transcript": "crédit madame adjovi 3000",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p27",
+      "speech_type": "incomplete",
+      "spoken": "Vendu huile",
+      "transcript": "vendu huile",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p28",
+      "speech_type": "clean",
+      "spoken": "Tante Koffi a payé deux mille",
+      "transcript": "tante koffi a payé 2000",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p29",
+      "speech_type": "clean",
+      "spoken": "Qui me doit encore",
+      "transcript": "qui me doit encore",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p30",
+      "speech_type": "clean",
+      "spoken": "Faire le point",
+      "transcript": "faire le point",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p31",
+      "speech_type": "clean",
+      "spoken": "Non, annule",
+      "transcript": "non annule",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p32",
+      "speech_type": "clean",
+      "spoken": "Évolution de l'ail",
+      "transcript": "évolution de l'ail",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p33",
+      "speech_type": "clean",
+      "spoken": "Vendu un sachet de cube à cinquante",
+      "transcript": "vendu un sachet cube à 50",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p34",
+      "speech_type": "hesitation",
+      "spoken": "Euh… Maman Afi a payé… cinq cents",
+      "transcript": "hum maman afi a payé 500",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p35",
+      "speech_type": "filler",
+      "spoken": "Bon, reçu vingt mesures de soumbala, hein",
+      "transcript": "bon reçu 20 mesures de soumbala un",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "p36",
+      "speech_type": "hard_numbers",
+      "spoken": "Le gingembre passe à deux cent vingt-cinq",
+      "transcript": "le gingembre passe à 225",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c01",
+      "speech_type": "control",
+      "spoken": "Nouveau produit cube",
+      "transcript": "nouveau produit cube",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c02",
+      "speech_type": "control",
+      "spoken": "Vendu six sachets d'ail à cinquante",
+      "transcript": "vendu 6 sachets d'ail à 50",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c03",
+      "speech_type": "control",
+      "spoken": "Stock du poivre",
+      "transcript": "stocke du poivre",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c04",
+      "speech_type": "control",
+      "spoken": "Prix du sel",
+      "transcript": "prix du sel",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c05",
+      "speech_type": "control",
+      "spoken": "Reçu quatre mesures de piment",
+      "transcript": "reçu 4 mesures de piment",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c06",
+      "speech_type": "control",
+      "spoken": "Crédit Tante Koffi deux mille cinq cents",
+      "transcript": "crédit tante koffi 2500",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c07",
+      "speech_type": "control",
+      "spoken": "Madame Adjovi a payé mille",
+      "transcript": "madame adjovi a payé 1000",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c08",
+      "speech_type": "control",
+      "spoken": "Évolution du gingembre",
+      "transcript": "évolution du gingembre",
+      "understood": true,
+      "mismatches": []
+    },
+    {
+      "id": "c09",
+      "speech_type": "control",
+      "spoken": "Vendu sel",
+      "transcript": "vent du sel",
+      "understood": false,
+      "mismatches": [
+        "action"
+      ]
+    },
+    {
+      "id": "c10",
+      "speech_type": "control",
+      "spoken": "L'huile passe à trois cent cinquante",
+      "transcript": "l'huile passe à 350",
+      "understood": true,
+      "mismatches": []
+    }
+  ]
+}
