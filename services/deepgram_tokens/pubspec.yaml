@@ -1,0 +1,15 @@
+name: deepgram_tokens
+description: Service de jetons temporaires Deepgram pour Ma Boutique (hors APK).
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  http: ^1.2.2
+  shelf: ^1.4.2
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.8

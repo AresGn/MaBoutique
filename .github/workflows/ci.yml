@@ -49,6 +49,13 @@ jobs:
       - name: Tests
         run: flutter test
 
+      - name: Service de jetons Deepgram
+        working-directory: services/deepgram_tokens
+        run: |
+          dart pub get
+          dart analyze
+          dart test
+
   apk:
     name: APK Android
     needs: verifier

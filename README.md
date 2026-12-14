@@ -124,7 +124,7 @@ lib/
 
 **Données :** `categorie`, `produit`, `photo`, `prix`, `mouvement_stock`, `vente`, `ligne_vente`, `client`, `credit`, `paiement`, `commande_vocale`. Les tables `prix`, `mouvement_stock` et `paiement` ne font qu'ajouter des lignes.
 
-**Clé Deepgram :** elle n'est **jamais** dans l'APK. Un petit service à part délivre des jetons temporaires (30 secondes), réservés à son téléphone et limités en nombre.
+**Clé Deepgram :** elle n'est **jamais** dans l'APK. Un petit service à part ([`services/deepgram_tokens`](services/deepgram_tokens/)) délivre des jetons temporaires (30 secondes), réservés à son téléphone et limités en nombre.
 
 Les détails et les raisons de ces choix sont dans l'[ADR 0001](docs/adr/0001-stack-et-architecture.md).
 
