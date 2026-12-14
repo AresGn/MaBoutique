@@ -84,6 +84,14 @@ Handler tokenServiceHandler({
         }),
         headers: {'content-type': 'application/json; charset=utf-8'},
       );
+    } on Object {
+      // Réseau, timeout, JSON invalide, etc. : même politique que ci-dessus.
+      counter.undoLast();
+      return Response(
+        502,
+        body: jsonEncode({'error': 'échec Deepgram grant'}),
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
     }
   };
 }

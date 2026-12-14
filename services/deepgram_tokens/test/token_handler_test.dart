@@ -118,6 +118,31 @@ void main() {
     expect(json['hint'], contains('Member'));
   });
 
+  test('ne compte pas une panne réseau dans le plafond', () async {
+    final broken = DeepgramGrantClient(
+      apiKey: config.deepgramApiKey,
+      httpClient: MockClient((_) async {
+        throw http.ClientException('connexion coupée');
+      }),
+    );
+    final handler = tokenServiceHandler(
+      config: config,
+      grantClient: broken,
+      counter: counter,
+    );
+    final res = await handler(
+      Request(
+        'POST',
+        Uri.parse('http://localhost/v1/token'),
+        headers: {deviceSecretHeader: 'secret-telephone'},
+      ),
+    );
+    expect(res.statusCode, 502);
+    expect(counter.count, 0);
+    final json = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
+    expect(json['error'], 'échec Deepgram grant');
+  });
+
   test('health expose le compteur', () async {
     final handler = tokenServiceHandler(
       config: config,
