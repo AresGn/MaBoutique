@@ -72,6 +72,8 @@ class StatusChip extends StatelessWidget {
   });
 
   final String label;
+
+  /// Couleur neutre : pour le vert ou le rouge, utiliser `EtatChip`.
   final Color color;
 
   @override

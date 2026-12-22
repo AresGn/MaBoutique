@@ -21,7 +21,10 @@ class EmptyState extends StatelessWidget {
         return SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.xl),
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            constraints: BoxConstraints(
+              // Dans une liste, la hauteur est infinie : on prend celle du contenu.
+              minHeight: constraints.hasBoundedHeight ? constraints.maxHeight : 0,
+            ),
             child: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,

@@ -9,6 +9,7 @@ import '../../../../core/models/app_models.dart';
 import '../../../../core/state/app_cubit.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/buttons.dart';
+import '../../../../core/widgets/etat_visuel.dart';
 import '../../../../core/widgets/fields.dart';
 import '../../../../core/widgets/states.dart';
 import '../../../../domain/entities/app_entities.dart';
@@ -160,10 +161,7 @@ class _ProductsView extends StatelessWidget {
                     alignment: AlignmentDirectional.centerStart,
                     child: Padding(
                       padding: const EdgeInsets.only(top: AppSpacing.sm),
-                      child: Text(
-                        state.error!,
-                        style: TextStyle(color: Theme.of(context).colorScheme.error),
-                      ),
+                      child: ErreurTexte(state.error!),
                     ),
                   ),
               ],
@@ -619,7 +617,6 @@ class _ProductListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final low = product.isLowStock;
     return Card(
       child: ListTile(
         title: Text(product.name),
@@ -630,16 +627,7 @@ class _ProductListTile extends StatelessWidget {
           children: [
             Text(AppFormatters.money(product.price, currency: currency)),
             const SizedBox(height: 4),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
-              decoration: BoxDecoration(
-                color: low
-                    ? Theme.of(context).colorScheme.errorContainer
-                    : Theme.of(context).colorScheme.secondaryContainer,
-                borderRadius: AppRadii.sm,
-              ),
-              child: Text('Stock ${product.stockQty}'),
-            ),
+            EtatChip.stock(bas: product.isLowStock, label: '${product.stockQty}'),
           ],
         ),
         onTap: onEdit,

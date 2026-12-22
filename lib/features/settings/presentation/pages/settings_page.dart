@@ -6,6 +6,7 @@ import '../../../../app/theme/app_theme.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/state/app_cubit.dart';
 import '../../../../core/widgets/buttons.dart';
+import '../../../../core/widgets/etat_visuel.dart';
 import '../../../../core/widgets/fields.dart';
 import '../../../../debug/voice_bench/voice_bench_config.dart';
 
@@ -81,6 +82,15 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(height: AppSpacing.md),
               Card(
                 child: ListTile(
+                  leading: const Icon(Icons.receipt_long_outlined),
+                  title: Text(l10n.tr('invoiceHistory')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/invoices'),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Card(
+                child: ListTile(
                   leading: const Icon(Icons.backup_outlined),
                   title: Text(l10n.tr('backup')),
                   trailing: const Icon(Icons.chevron_right),
@@ -120,10 +130,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               if (state.error != null) ...[
                 const SizedBox(height: AppSpacing.sm),
-                Text(
-                  state.error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
+                ErreurTexte(state.error!),
               ],
             ],
           ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/etat_visuel.dart';
 import '../../../../domain/entities/app_entities.dart';
 
 class ProductTile extends StatelessWidget {
@@ -20,7 +21,6 @@ class ProductTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lowStock = product.isLowStock;
     return InkWell(
       borderRadius: AppRadii.md,
       onTap: onTap,
@@ -45,19 +45,7 @@ class ProductTile extends StatelessWidget {
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 6),
-                decoration: BoxDecoration(
-                  color: lowStock
-                      ? Theme.of(context).colorScheme.errorContainer
-                      : Theme.of(context).colorScheme.secondaryContainer,
-                  borderRadius: AppRadii.sm,
-                ),
-                child: Text(
-                  '${product.stockQty}',
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-              ),
+              EtatChip.stock(bas: product.isLowStock, label: '${product.stockQty}'),
             ],
           ),
         ),
