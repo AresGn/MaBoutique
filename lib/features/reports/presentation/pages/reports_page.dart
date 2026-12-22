@@ -45,7 +45,6 @@ class _ReportsView extends StatelessWidget {
     final l10n = context.l10n;
     final settings = context.watch<AppCubit>().state.settings;
     final currency = settings.currency;
-    final exchangeRate = settings.exchangeRate;
 
     return BlocBuilder<ReportsCubit, ReportsState>(
       builder: (context, state) {
@@ -86,7 +85,6 @@ class _ReportsView extends StatelessWidget {
                         value: AppFormatters.money(
                           state.dashboard.todaySales,
                           currency: currency,
-                          exchangeRate: exchangeRate,
                         ),
                         subtitle: '${state.dashboard.todayInvoices} ${context.l10n.tr('invoicesWord')}',
                         icon: Icons.today,
@@ -99,36 +97,9 @@ class _ReportsView extends StatelessWidget {
                         value: AppFormatters.money(
                           state.dashboard.monthSales,
                           currency: currency,
-                          exchangeRate: exchangeRate,
                         ),
                         subtitle: '${state.dashboard.monthInvoices} ${context.l10n.tr('invoicesWord')}',
                         icon: Icons.calendar_month,
-                      ),
-                    ),
-                    SizedBox(
-                      width: 230,
-                      child: SummaryCard(
-                        title: context.l10n.tr('todayProfit'),
-                        value: AppFormatters.money(
-                          state.dashboard.todayProfit,
-                          currency: currency,
-                          exchangeRate: exchangeRate,
-                        ),
-                        icon: Icons.trending_up,
-                        color: Colors.green,
-                      ),
-                    ),
-                    SizedBox(
-                      width: 230,
-                      child: SummaryCard(
-                        title: context.l10n.tr('monthProfit'),
-                        value: AppFormatters.money(
-                          state.dashboard.monthProfit,
-                          currency: currency,
-                          exchangeRate: exchangeRate,
-                        ),
-                        icon: Icons.insights,
-                        color: Colors.green,
                       ),
                     ),
                   ],
@@ -183,15 +154,11 @@ class _ReportsView extends StatelessWidget {
                 const SizedBox(height: AppSpacing.md),
                 _BestSellersCard(state: state),
                 const SizedBox(height: AppSpacing.md),
-                if (state.freeGoods.isNotEmpty) ...[
-                  _FreeGoodsCard(state: state),
-                  const SizedBox(height: AppSpacing.md),
-                ],
-                _SalesByProductCard(state: state, currency: currency, exchangeRate: exchangeRate),
+                _SalesByProductCard(state: state, currency: currency),
                 const SizedBox(height: AppSpacing.md),
                 _LowStockCard(state: state),
                 const SizedBox(height: AppSpacing.md),
-                _InvoiceHistoryCard(state: state, currency: currency, exchangeRate: exchangeRate),
+                _InvoiceHistoryCard(state: state, currency: currency),
                 if (state.error != null) ...[
                   const SizedBox(height: AppSpacing.sm),
                   Text(
@@ -334,19 +301,17 @@ class _SalesByProductCard extends StatelessWidget {
   const _SalesByProductCard({
     required this.state,
     required this.currency,
-    required this.exchangeRate,
   });
 
   final ReportsState state;
   final String currency;
-  final double exchangeRate;
 
   @override
   Widget build(BuildContext context) {
     final maxTotal = state.salesByProduct.isEmpty
-        ? 1.0
+        ? 1
         : state.salesByProduct.first.total <= 0
-            ? 1.0
+            ? 1
             : state.salesByProduct.first.total;
 
     return Card(
@@ -370,7 +335,7 @@ class _SalesByProductCard extends StatelessWidget {
                         children: [
                           Expanded(child: Text(row.productName)),
                           Text(
-                            '${row.qty} ${context.l10n.tr('pcs')} • ${AppFormatters.money(row.total, currency: currency, exchangeRate: exchangeRate)}',
+                            '${row.qty} ${context.l10n.tr('pcs')} • ${AppFormatters.money(row.total, currency: currency)}',
                           ),
                         ],
                       ),
@@ -410,7 +375,6 @@ class _LowStockCard extends StatelessWidget {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   title: Text(product.name),
-                  subtitle: Text(product.sku),
                   trailing: StatusChip(
                     label: '${product.stockQty}/${product.lowStockThreshold}',
                     color: Colors.red,
@@ -428,12 +392,10 @@ class _InvoiceHistoryCard extends StatelessWidget {
   const _InvoiceHistoryCard({
     required this.state,
     required this.currency,
-    required this.exchangeRate,
   });
 
   final ReportsState state;
   final String currency;
-  final double exchangeRate;
 
   @override
   Widget build(BuildContext context) {
@@ -452,62 +414,20 @@ class _InvoiceHistoryCard extends StatelessWidget {
                 (invoice) => ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  title: Text(invoice.invoiceNo),
+                  title: Text(invoice.label),
                   subtitle: Text(AppFormatters.shortDate(invoice.createdAt)),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(AppFormatters.money(invoice.total, currency: currency, exchangeRate: exchangeRate)),
+                      Text(AppFormatters.money(invoice.total, currency: currency)),
                       const SizedBox(width: AppSpacing.sm),
                       StatusChip(
-                        label: invoiceStatusLabel(
-                          invoice.status,
-                          isReturnDocument: invoice.isReturnDocument,
-                        ),
-                        color: invoiceStatusColor(
-                          invoice.status,
-                          isReturnDocument: invoice.isReturnDocument,
-                        ),
+                        label: invoiceStatusLabel(invoice.status),
+                        color: invoiceStatusColor(invoice.status),
                       ),
                     ],
                   ),
                   onTap: () => context.push('/reports/invoice/${invoice.id}'),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Free goods handed out in the selected period (net of returns).
-class _FreeGoodsCard extends StatelessWidget {
-  const _FreeGoodsCard({required this.state});
-
-  final ReportsState state;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Articles offerts',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            for (final row in state.freeGoods)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
-                  children: [
-                    Expanded(child: Text(row.productName)),
-                    Text('${row.qty}', style: Theme.of(context).textTheme.titleSmall),
-                  ],
                 ),
               ),
           ],

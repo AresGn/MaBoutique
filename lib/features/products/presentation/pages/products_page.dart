@@ -114,7 +114,6 @@ class _ProductsView extends StatelessWidget {
                         final tile = _ProductListTile(
                           product: product,
                           currency: appState.settings.currency,
-                          exchangeRate: appState.settings.exchangeRate,
                           onEdit: () => _showProductEditor(context, existing: product),
                           onStockAction: () => _showStockActionSheet(context, product),
                         );
@@ -128,14 +127,14 @@ class _ProductsView extends StatelessWidget {
                               color: Theme.of(context).colorScheme.errorContainer,
                               borderRadius: AppRadii.md,
                             ),
-                            child: Icon(Icons.delete_outline, color: Theme.of(context).colorScheme.error),
+                            child: Icon(Icons.archive_outlined, color: Theme.of(context).colorScheme.error),
                           ),
                           confirmDismiss: (_) async {
                             final confirmed = await showDialog<bool>(
                               context: context,
                               builder: (context) => AlertDialog(
-                                title: Text(l10n.tr('delete')),
-                                content: Text('Supprimer ${product.name} ?'),
+                                title: const Text('Archiver'),
+                                content: Text('Archiver ${product.name} ? Son historique est gardé.'),
                                 actions: [
                                   TextButton(
                                     onPressed: () => Navigator.of(context).pop(false),
@@ -143,14 +142,14 @@ class _ProductsView extends StatelessWidget {
                                   ),
                                   FilledButton(
                                     onPressed: () => Navigator.of(context).pop(true),
-                                    child: Text(l10n.tr('delete')),
+                                    child: const Text('Archiver'),
                                   ),
                                 ],
                               ),
                             );
                             return confirmed == true;
                           },
-                          onDismissed: (_) => context.read<ProductsCubit>().deleteProduct(product.id),
+                          onDismissed: (_) => context.read<ProductsCubit>().archiveProduct(product.id),
                           child: tile,
                         );
                       },
@@ -305,20 +304,13 @@ class _ProductsView extends StatelessWidget {
     final state = cubit.state;
     final appState = context.read<AppCubit>().state;
     final currency = appState.settings.currency;
-    final exchangeRate = appState.settings.exchangeRate;
 
     // Montants entiers en FCFA (pas de centimes).
     final name = TextEditingController(text: existing?.name ?? '');
-    final sku = TextEditingController(text: existing?.sku ?? '');
-    final cost = TextEditingController(text: (existing?.cost ?? 0).toStringAsFixed(0));
-    final price = TextEditingController(text: (existing?.price ?? 0).toStringAsFixed(0));
+    final price = TextEditingController(text: existing == null ? '' : '${existing.price}');
     final stock = TextEditingController(text: '${existing?.stockQty ?? 0}');
     final low = TextEditingController(text: '${existing?.lowStockThreshold ?? 5}');
     final unit = TextEditingController(text: existing?.unit ?? 'sachet');
-    final notes = TextEditingController(text: existing?.notes ?? '');
-    final imageUrlController = TextEditingController(
-      text: (existing?.imagePath?.startsWith('http') ?? false) ? existing!.imagePath! : '',
-    );
     int? categoryId = existing?.categoryId;
     var categories = List<CategoryModel>.of(state.categories);
     String? pickedImagePath = existing?.imagePath;
@@ -400,7 +392,6 @@ class _ProductsView extends StatelessWidget {
                                             Navigator.of(ctx).pop();
                                             setState(() {
                                               pickedImagePath = null;
-                                              imageUrlController.clear();
                                             });
                                           },
                                         ),
@@ -422,42 +413,16 @@ class _ProductsView extends StatelessWidget {
                             ),
                             const SizedBox(height: AppSpacing.xs),
                             Text(
-                              'Tap to pick',
+                              'Toucher pour choisir',
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ],
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        // URL text field
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              AppTextField(
-                                controller: imageUrlController,
-                                label: 'Adresse de l’image (https://...)',
-                                onChanged: (url) {
-                                  final trimmed = url.trim();
-                                  if (trimmed.startsWith('http')) {
-                                    setState(() => pickedImagePath = trimmed);
-                                  }
-                                },
-                              ),
-                              const SizedBox(height: AppSpacing.xs),
-                              Text(
-                                'Collez l’adresse d’une image, ou touchez la vignette pour prendre ou choisir une photo.',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.md),
 
                     AppTextField(controller: name, label: 'Nom'),
-                    const SizedBox(height: AppSpacing.sm),
-                    AppTextField(controller: sku, label: 'Référence'),
                     const SizedBox(height: AppSpacing.sm),
                     AppDropdown<int?>(
                       label: context.l10n.tr('fieldCategory'),
@@ -486,24 +451,10 @@ class _ProductsView extends StatelessWidget {
                       },
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AppTextField(
-                            controller: cost,
-                            label: 'Prix d’achat ($currency)',
-                            keyboardType: TextInputType.number,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: AppTextField(
-                            controller: price,
-                            label: 'Prix de vente ($currency)',
-                            keyboardType: TextInputType.number,
-                          ),
-                        ),
-                      ],
+                    AppTextField(
+                      controller: price,
+                      label: 'Prix de vente ($currency)',
+                      keyboardType: TextInputType.number,
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Row(
@@ -520,44 +471,20 @@ class _ProductsView extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    Row(
-                      children: [
-                        Expanded(child: AppTextField(controller: unit, label: 'Unité (tas, mesure, sachet, kilo)')),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(child: AppTextField(controller: notes, label: 'Notes')),
-                      ],
-                    ),
+                    AppTextField(controller: unit, label: 'Unité (tas, mesure, sachet, kilo)'),
                     const SizedBox(height: AppSpacing.lg),
                     PrimaryButton(
                       label: context.l10n.tr('save'),
                       onPressed: () async {
-                        final enteredCost = double.tryParse(cost.text.trim()) ?? 0;
-                        final enteredPrice = double.tryParse(price.text.trim()) ?? 0;
-                        // Convertit la saisie vers la monnaie de stockage avant enregistrement.
-                        final costInUsd = AppFormatters.toUsd(
-                          enteredCost,
-                          currency: currency,
-                          exchangeRate: exchangeRate,
-                        );
-                        final priceInUsd = AppFormatters.toUsd(
-                          enteredPrice,
-                          currency: currency,
-                          exchangeRate: exchangeRate,
-                        );
                         final input = ProductUpsertInput(
                           id: existing?.id,
                           name: name.text.trim(),
-                          sku: sku.text.trim(),
-                          barcode: existing?.barcode,
                           categoryId: categoryId,
-                          cost: costInUsd,
-                          price: priceInUsd,
-                          stockQty: int.tryParse(stock.text.trim()) ?? 0,
+                          price: int.tryParse(price.text.trim()) ?? 0,
+                          stockQty: int.tryParse(stock.text.trim()) ?? existing?.stockQty ?? 0,
                           lowStockThreshold: int.tryParse(low.text.trim()) ?? 5,
-                          unit: unit.text.trim().isEmpty ? 'piece' : unit.text.trim(),
-                          notes: notes.text.trim().isEmpty ? null : notes.text.trim(),
+                          unit: unit.text.trim().isEmpty ? 'sachet' : unit.text.trim(),
                           imagePath: pickedImagePath,
-                          taxable: false,
                         );
                         await cubit.saveProduct(input);
                         if (context.mounted) Navigator.of(context).pop();
@@ -575,8 +502,7 @@ class _ProductsView extends StatelessWidget {
 
   Future<void> _showStockActionSheet(BuildContext context, ProductView product) async {
     final qty = TextEditingController(text: '1');
-    final reason = TextEditingController();
-    var type = StockMovementType.add;
+    var type = TypeMouvement.entree;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -598,39 +524,39 @@ class _ProductsView extends StatelessWidget {
                 children: [
                   Text('Mouvement de stock • ${product.name}'),
                   const SizedBox(height: AppSpacing.md),
-                  AppDropdown<StockMovementType>(
+                  AppDropdown<TypeMouvement>(
                     label: 'Action',
                     value: type,
-                    items: StockMovementType.values
-                        .where((e) => e != StockMovementType.sale && e != StockMovementType.returnSale)
-                        .map((e) => DropdownMenuItem(value: e, child: Text(e.value)))
-                        .toList(),
+                    items: const [
+                      DropdownMenuItem(value: TypeMouvement.entree, child: Text('Entrée')),
+                      DropdownMenuItem(
+                        value: TypeMouvement.correction,
+                        child: Text('Correction (quantité comptée)'),
+                      ),
+                    ],
                     onChanged: (value) {
                       if (value != null) setState(() => type = value);
                     },
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   AppTextField(controller: qty, label: 'Quantité', keyboardType: TextInputType.number),
-                  const SizedBox(height: AppSpacing.sm),
-                  AppTextField(controller: reason, label: 'Raison'),
                   const SizedBox(height: AppSpacing.lg),
                   PrimaryButton(
                     label: context.l10n.tr('save'),
                     onPressed: () async {
-                      final rawQty = int.tryParse(qty.text.trim()) ?? 0;
-                      final parsedQty = switch (type) {
-                        StockMovementType.remove => -rawQty.abs(),
-                        StockMovementType.adjust => rawQty,
-                        _ => rawQty.abs(),
-                      };
-
+                      // Une saisie vide ou illisible ne doit pas mettre le stock à zéro.
+                      final quantite = int.tryParse(qty.text.trim());
+                      if (quantite == null) return;
                       await context.read<ProductsCubit>().applyStockMovement(
-                            StockMovementInput(
-                              productId: product.id,
-                              type: type,
-                              qtyChange: parsedQty,
-                              reason: reason.text.trim().isEmpty ? null : reason.text.trim(),
-                            ),
+                            type == TypeMouvement.correction
+                                ? StockMovementInput.correction(
+                                    productId: product.id,
+                                    quantite: quantite,
+                                  )
+                                : StockMovementInput.entree(
+                                    productId: product.id,
+                                    quantite: quantite,
+                                  ),
                           );
                       if (context.mounted) Navigator.of(context).pop();
                     },
@@ -682,14 +608,12 @@ class _ProductListTile extends StatelessWidget {
   const _ProductListTile({
     required this.product,
     required this.currency,
-    required this.exchangeRate,
     required this.onEdit,
     required this.onStockAction,
   });
 
   final ProductView product;
   final String currency;
-  final double exchangeRate;
   final VoidCallback onEdit;
   final VoidCallback onStockAction;
 
@@ -699,12 +623,12 @@ class _ProductListTile extends StatelessWidget {
     return Card(
       child: ListTile(
         title: Text(product.name),
-        subtitle: Text('${product.sku} • ${product.categoryName ?? '-'}'),
+        subtitle: Text(product.categoryName ?? '-'),
         trailing: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(AppFormatters.money(product.price, currency: currency, exchangeRate: exchangeRate)),
+            Text(AppFormatters.money(product.price, currency: currency)),
             const SizedBox(height: 4),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),

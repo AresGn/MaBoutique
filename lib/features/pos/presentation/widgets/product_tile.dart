@@ -37,7 +37,7 @@ class ProductTile extends StatelessWidget {
                   children: [
                     Text(product.name, style: Theme.of(context).textTheme.titleMedium),
                     Text(
-                      '${product.sku} • ${product.categoryName ?? '-'}',
+                      product.categoryName ?? '-',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: AppSpacing.xs),

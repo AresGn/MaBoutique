@@ -1,90 +1,17 @@
 import 'package:equatable/equatable.dart';
 
-enum StockMovementType { add, remove, adjust, purchase, sale, returnSale }
+/// Tous les montants sont des entiers en FCFA.
 
-enum PaymentMethod { cash, card, split }
+/// Origine d'un mouvement de stock. Les noms sont enregistrés en base.
+enum TypeMouvement { entree, vente, annulation, correction }
 
-enum SaleStatus { completed, partiallyReturned, returned, cancelled }
-
-extension PaymentMethodX on PaymentMethod {
-  String get value {
-    switch (this) {
-      case PaymentMethod.cash:
-        return 'cash';
-      case PaymentMethod.card:
-        return 'card';
-      case PaymentMethod.split:
-        return 'split';
-    }
-  }
-
-  static PaymentMethod fromValue(String value) {
-    return PaymentMethod.values.firstWhere(
-      (method) => method.value == value,
-      orElse: () => PaymentMethod.cash,
-    );
-  }
-}
-
-extension SaleStatusX on SaleStatus {
-  String get value {
-    switch (this) {
-      case SaleStatus.completed:
-        return 'completed';
-      case SaleStatus.partiallyReturned:
-        return 'partial';
-      case SaleStatus.returned:
-        return 'returned';
-      case SaleStatus.cancelled:
-        return 'cancelled';
-    }
-  }
-
-  static SaleStatus fromValue(String value) {
-    return SaleStatus.values.firstWhere(
-      (status) => status.value == value,
-      orElse: () => SaleStatus.completed,
-    );
-  }
-}
-
-extension StockMovementTypeX on StockMovementType {
-  String get value {
-    switch (this) {
-      case StockMovementType.add:
-        return 'add';
-      case StockMovementType.remove:
-        return 'remove';
-      case StockMovementType.adjust:
-        return 'adjust';
-      case StockMovementType.purchase:
-        return 'purchase';
-      case StockMovementType.sale:
-        return 'sale';
-      case StockMovementType.returnSale:
-        return 'return';
-    }
-  }
-
-  static StockMovementType fromValue(String value) {
-    return StockMovementType.values.firstWhere(
-      (type) => type.value == value,
-      orElse: () => StockMovementType.adjust,
-    );
-  }
-}
+enum SaleStatus { completed, cancelled }
 
 class AppSettingsModel extends Equatable {
   const AppSettingsModel({
     required this.storeName,
     this.storePhone,
     required this.currency,
-    required this.secondaryCurrencyCode,
-    required this.exchangeRate,
-    required this.taxEnabled,
-    required this.taxRate,
-    required this.receiptHeader,
-    required this.receiptFooter,
     required this.language,
     required this.allowNegativeStock,
     this.lastReportReset,
@@ -93,12 +20,6 @@ class AppSettingsModel extends Equatable {
   final String storeName;
   final String? storePhone;
   final String currency;
-  final String secondaryCurrencyCode;
-  final double exchangeRate;
-  final bool taxEnabled;
-  final double taxRate;
-  final String receiptHeader;
-  final String receiptFooter;
   final String language;
   final bool allowNegativeStock;
   final DateTime? lastReportReset;
@@ -108,12 +29,6 @@ class AppSettingsModel extends Equatable {
     String? storePhone,
     bool clearStorePhone = false,
     String? currency,
-    String? secondaryCurrencyCode,
-    double? exchangeRate,
-    bool? taxEnabled,
-    double? taxRate,
-    String? receiptHeader,
-    String? receiptFooter,
     String? language,
     bool? allowNegativeStock,
     DateTime? lastReportReset,
@@ -122,12 +37,6 @@ class AppSettingsModel extends Equatable {
       storeName: storeName ?? this.storeName,
       storePhone: clearStorePhone ? null : (storePhone ?? this.storePhone),
       currency: currency ?? this.currency,
-      secondaryCurrencyCode: secondaryCurrencyCode ?? this.secondaryCurrencyCode,
-      exchangeRate: exchangeRate ?? this.exchangeRate,
-      taxEnabled: taxEnabled ?? this.taxEnabled,
-      taxRate: taxRate ?? this.taxRate,
-      receiptHeader: receiptHeader ?? this.receiptHeader,
-      receiptFooter: receiptFooter ?? this.receiptFooter,
       language: language ?? this.language,
       allowNegativeStock: allowNegativeStock ?? this.allowNegativeStock,
       lastReportReset: lastReportReset ?? this.lastReportReset,
@@ -136,111 +45,64 @@ class AppSettingsModel extends Equatable {
 
   static const fallback = AppSettingsModel(
     storeName: 'Ma Boutique',
-    storePhone: null,
     currency: 'FCFA',
-    secondaryCurrencyCode: 'FCFA',
-    exchangeRate: 1,
-    taxEnabled: false,
-    taxRate: 0,
-    receiptHeader: '',
-    receiptFooter: '',
     language: 'fr',
     allowNegativeStock: false,
-    lastReportReset: null,
   );
 
   @override
-  List<Object?> get props => [
-        storeName,
-        storePhone,
-        currency,
-        secondaryCurrencyCode,
-        exchangeRate,
-        taxEnabled,
-        taxRate,
-        receiptHeader,
-        receiptFooter,
-        language,
-        allowNegativeStock,
-        lastReportReset,
-      ];
+  List<Object?> get props =>
+      [storeName, storePhone, currency, language, allowNegativeStock, lastReportReset];
 }
 
+/// Saisie de la fiche produit. [price] et [stockQty] ne sont pas enregistrés
+/// sur le produit : un écart ajoute une ligne de prix ou un mouvement.
 class ProductUpsertInput extends Equatable {
   const ProductUpsertInput({
     this.id,
     required this.name,
-    required this.sku,
-    this.barcode,
     this.categoryId,
-    required this.cost,
     required this.price,
     required this.stockQty,
     this.lowStockThreshold = 5,
-    this.unit = 'piece',
-    this.notes,
+    this.unit = 'sachet',
     this.imagePath,
-    this.taxable = false,
   });
 
   final int? id;
   final String name;
-  final String sku;
-  final String? barcode;
   final int? categoryId;
-  final double cost;
-  final double price;
+  final int price;
   final int stockQty;
   final int lowStockThreshold;
   final String unit;
-  final String? notes;
   final String? imagePath;
-  final bool taxable;
 
   @override
-  List<Object?> get props => [
-        id,
-        name,
-        sku,
-        barcode,
-        categoryId,
-        cost,
-        price,
-        stockQty,
-        lowStockThreshold,
-        unit,
-        notes,
-        imagePath,
-        taxable,
-      ];
+  List<Object?> get props =>
+      [id, name, categoryId, price, stockQty, lowStockThreshold, unit, imagePath];
 }
 
+/// Entrée de stock, ou correction d'inventaire.
 class StockMovementInput extends Equatable {
-  const StockMovementInput({
+  const StockMovementInput.entree({
     required this.productId,
-    required this.type,
-    required this.qtyChange,
-    this.reason,
-    this.supplierId,
-    this.unitCost,
-  });
+    required this.quantite,
+    this.prixAchat,
+  }) : type = TypeMouvement.entree;
+
+  /// [quantite] est la quantité comptée ; l'écart est calculé.
+  const StockMovementInput.correction({required this.productId, required this.quantite})
+      : type = TypeMouvement.correction,
+        prixAchat = null;
 
   final int productId;
-  final StockMovementType type;
-  final int qtyChange;
-  final String? reason;
-  final int? supplierId;
-  final double? unitCost;
+  final TypeMouvement type;
+  final int quantite;
+  final int? prixAchat;
 
   @override
-  List<Object?> get props => [
-        productId,
-        type,
-        qtyChange,
-        reason,
-        supplierId,
-        unitCost,
-      ];
+  List<Object?> get props => [productId, type, quantite, prixAchat];
 }
 
 class ProductFilter extends Equatable {
@@ -286,149 +148,78 @@ class CustomerModel extends Equatable {
     required this.id,
     required this.name,
     this.phone,
-    this.notes,
     required this.balance,
   });
 
   final int id;
   final String name;
   final String? phone;
-  final String? notes;
-  final double balance;
+
+  /// Reste dû sur tous ses crédits, calculé.
+  final int balance;
 
   @override
-  List<Object?> get props => [id, name, phone, notes, balance];
+  List<Object?> get props => [id, name, phone, balance];
 }
 
 class InvoiceFilter extends Equatable {
-  const InvoiceFilter({
-    this.from,
-    this.to,
-    this.paymentMethod,
-    this.search,
-  });
+  const InvoiceFilter({this.from, this.to, this.search});
 
   final DateTime? from;
   final DateTime? to;
-  final PaymentMethod? paymentMethod;
 
-  /// Free text matched against invoice number and customer name.
+  /// Texte cherché dans le numéro de vente et le nom du client.
   final String? search;
 
   @override
-  List<Object?> get props => [from, to, paymentMethod, search];
+  List<Object?> get props => [from, to, search];
 }
 
 class SaleSummary extends Equatable {
   const SaleSummary({
     required this.id,
-    required this.invoiceNo,
     required this.createdAt,
     required this.total,
-    required this.paymentMethod,
     required this.status,
     this.customerName,
   });
 
   final int id;
-  final String invoiceNo;
   final DateTime createdAt;
-  final double total;
-  final PaymentMethod paymentMethod;
+  final int total;
   final SaleStatus status;
   final String? customerName;
 
-  /// Return documents (RET-…) have negative totals.
-  bool get isReturnDocument => invoiceNo.startsWith('RET-');
+  String get label => 'Vente $id';
 
   @override
-  List<Object?> get props =>
-      [id, invoiceNo, createdAt, total, paymentMethod, status, customerName];
-}
-
-class ReturnItemInput extends Equatable {
-  const ReturnItemInput({required this.saleItemId, required this.qty});
-
-  final int saleItemId;
-  final int qty;
-
-  @override
-  List<Object?> get props => [saleItemId, qty];
+  List<Object?> get props => [id, createdAt, total, status, customerName];
 }
 
 class CartItem extends Equatable {
   const CartItem({
     required this.productId,
     required this.name,
-    required this.sku,
-    required this.barcode,
-    required this.cost,
     required this.price,
     required this.qty,
-    this.discount = 0,
-    this.taxable = false,
-    this.isFree = false,
   });
 
   final int productId;
   final String name;
-  final String sku;
-  final String? barcode;
-  final double cost;
-  final double price;
+  final int price;
   final int qty;
-  final double discount;
-  final bool taxable;
 
-  /// Free goods line (price 0, still leaves the stock).
-  final bool isFree;
-
-  CartItem copyWith({
-    int? qty,
-    double? discount,
-    double? price,
-  }) {
+  CartItem copyWith({int? qty, int? price}) {
     return CartItem(
       productId: productId,
       name: name,
-      sku: sku,
-      barcode: barcode,
-      cost: cost,
       price: price ?? this.price,
       qty: qty ?? this.qty,
-      discount: discount ?? this.discount,
-      taxable: taxable,
-      isFree: isFree,
     );
   }
 
   @override
-  List<Object?> get props => [
-        productId,
-        name,
-        sku,
-        barcode,
-        cost,
-        price,
-        qty,
-        discount,
-        taxable,
-        isFree,
-      ];
-}
-
-/// Free goods handed out in a period (net of returns), for the reports.
-class FreeGoodsRow extends Equatable {
-  const FreeGoodsRow({required this.productName, required this.qty, required this.cost});
-
-  final String productName;
-  final int qty;
-
-  /// What the free goods cost the shop (FCFA).
-  final double cost;
-
-  @override
-  List<Object?> get props => [productName, qty, cost];
+  List<Object?> get props => [productId, name, price, qty];
 }
 
 class DashboardMetrics extends Equatable {
@@ -437,17 +228,13 @@ class DashboardMetrics extends Equatable {
     required this.todayInvoices,
     required this.monthSales,
     required this.monthInvoices,
-    required this.todayProfit,
-    required this.monthProfit,
     required this.bestSellers,
   });
 
-  final double todaySales;
+  final int todaySales;
   final int todayInvoices;
-  final double monthSales;
+  final int monthSales;
   final int monthInvoices;
-  final double todayProfit;
-  final double monthProfit;
   final List<BestSellerMetric> bestSellers;
 
   static const empty = DashboardMetrics(
@@ -455,21 +242,12 @@ class DashboardMetrics extends Equatable {
     todayInvoices: 0,
     monthSales: 0,
     monthInvoices: 0,
-    todayProfit: 0,
-    monthProfit: 0,
     bestSellers: [],
   );
 
   @override
-  List<Object?> get props => [
-        todaySales,
-        todayInvoices,
-        monthSales,
-        monthInvoices,
-        todayProfit,
-        monthProfit,
-        bestSellers,
-      ];
+  List<Object?> get props =>
+      [todaySales, todayInvoices, monthSales, monthInvoices, bestSellers];
 }
 
 class BestSellerMetric extends Equatable {
@@ -493,45 +271,21 @@ class SalesByProductMetric extends Equatable {
   final int productId;
   final String productName;
   final int qty;
-  final double total;
+  final int total;
 
   @override
   List<Object?> get props => [productId, productName, qty, total];
 }
 
+/// Si [paid] est inférieur au total, le reste devient un crédit au nom de
+/// [customerName], obligatoire dans ce cas.
 class SaleCheckoutInput extends Equatable {
-  const SaleCheckoutInput({
-    required this.items,
-    required this.orderDiscount,
-    required this.taxEnabled,
-    required this.taxRate,
-    required this.paid,
-    required this.paymentMethod,
-    this.customerId,
-    this.customerName,
-    this.cashierName,
-  });
+  const SaleCheckoutInput({required this.items, required this.paid, this.customerName});
 
   final List<CartItem> items;
-  final double orderDiscount;
-  final bool taxEnabled;
-  final double taxRate;
-  final double paid;
-  final PaymentMethod paymentMethod;
-  final int? customerId;
+  final int paid;
   final String? customerName;
-  final String? cashierName;
 
   @override
-  List<Object?> get props => [
-        cashierName,
-        items,
-        orderDiscount,
-        taxEnabled,
-        taxRate,
-        paid,
-        paymentMethod,
-        customerId,
-        customerName,
-      ];
+  List<Object?> get props => [items, paid, customerName];
 }

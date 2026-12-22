@@ -1,12 +1,10 @@
-import 'dart:async';
-import 'dart:math';
-
 import 'package:drift/drift.dart';
 
 import '../../core/errors/app_exception.dart';
 import '../../core/models/app_models.dart';
 import '../../core/utils/money_calculator.dart';
 import '../../data/local/db/app_database.dart';
+import '../../data/local/db/calculs_derives.dart';
 import '../../domain/entities/app_entities.dart';
 import '../../domain/repositories/repositories.dart';
 
@@ -27,12 +25,6 @@ class LocalSettingsRepository implements SettingsRepository {
       storeName: row.storeName,
       storePhone: row.storePhone,
       currency: row.currency,
-      secondaryCurrencyCode: row.secondaryCurrencyCode,
-      exchangeRate: row.exchangeRate,
-      taxEnabled: row.taxEnabled,
-      taxRate: row.taxRate,
-      receiptHeader: row.receiptHeader,
-      receiptFooter: row.receiptFooter,
       language: row.language,
       allowNegativeStock: row.allowNegativeStock,
       lastReportReset: row.lastReportReset,
@@ -47,12 +39,6 @@ class LocalSettingsRepository implements SettingsRepository {
             storeName: Value(settings.storeName),
             storePhone: Value(settings.storePhone),
             currency: Value(settings.currency),
-            secondaryCurrencyCode: Value(settings.secondaryCurrencyCode),
-            exchangeRate: Value(settings.exchangeRate),
-            taxEnabled: Value(settings.taxEnabled),
-            taxRate: Value(settings.taxRate),
-            receiptHeader: Value(settings.receiptHeader),
-            receiptFooter: Value(settings.receiptFooter),
             language: Value(settings.language),
             allowNegativeStock: Value(settings.allowNegativeStock),
             lastReportReset: Value(settings.lastReportReset),
@@ -62,57 +48,14 @@ class LocalSettingsRepository implements SettingsRepository {
 }
 
 class LocalProductRepository implements ProductRepository {
-  LocalProductRepository(this._db);
+  LocalProductRepository(this._db) : _calculs = CalculsDerives(_db);
 
   final AppDatabase _db;
+  final CalculsDerives _calculs;
 
   @override
   Future<int> addCategory(String name) {
-    return _db.into(_db.categories).insert(
-          CategoriesCompanion.insert(name: name.trim()),
-        );
-  }
-
-  @override
-  Future<void> addStockMovement(StockMovementInput input) async {
-    await _db.transaction(() async {
-      final product = await (_db.select(_db.products)
-            ..where((tbl) => tbl.id.equals(input.productId)))
-          .getSingleOrNull();
-
-      if (product == null) {
-        throw AppException('Produit introuvable');
-      }
-
-      var newQty = product.stockQty + input.qtyChange;
-      if (input.type == StockMovementType.adjust) {
-        newQty = input.qtyChange;
-      }
-
-      if (newQty < 0) {
-        throw AppException('Stock cannot be negative');
-      }
-
-      await (_db.update(_db.products)..where((tbl) => tbl.id.equals(product.id))).write(
-        ProductsCompanion(
-          stockQty: Value(newQty),
-          updatedAt: Value(DateTime.now()),
-        ),
-      );
-
-      await _db.into(_db.stockMovements).insert(
-            StockMovementsCompanion.insert(
-              productId: product.id,
-              type: input.type.value,
-              qtyChange: input.type == StockMovementType.adjust
-                  ? newQty - product.stockQty
-                  : input.qtyChange,
-              reason: Value(input.reason),
-              createdAt: Value(DateTime.now()),
-            ),
-          );
-
-    });
+    return _db.into(_db.categories).insert(CategoriesCompanion.insert(nom: name.trim()));
   }
 
   @override
@@ -121,722 +64,376 @@ class LocalProductRepository implements ProductRepository {
   }
 
   @override
-  Future<void> deleteProduct(int id) async {
-    await (_db.delete(_db.products)..where((tbl) => tbl.id.equals(id))).go();
+  Future<List<CategoryModel>> getCategories() async {
+    final rows = await (_db.select(_db.categories)..orderBy([(t) => OrderingTerm.asc(t.nom)])).get();
+    return rows.map((e) => CategoryModel(id: e.id, name: e.nom)).toList();
   }
 
   @override
-  Future<List<CategoryModel>> getCategories() async {
-    final rows = await (_db.select(_db.categories)
-          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
-        .get();
-    return rows.map((e) => CategoryModel(id: e.id, name: e.name)).toList();
+  Future<void> addStockMovement(StockMovementInput input) {
+    return _db.transaction(() async {
+      final produit = await _produit(input.productId);
+      if (produit == null) {
+        throw AppException('Produit introuvable');
+      }
+
+      if (input.type == TypeMouvement.correction) {
+        await _corrigerStock(produit.id, input.quantite);
+        return;
+      }
+      if (input.quantite <= 0) {
+        throw AppException('La quantité doit être supérieure à zéro');
+      }
+      await _db.into(_db.mouvementsStock).insert(
+            MouvementsStockCompanion.insert(
+              produitId: produit.id,
+              type: input.type,
+              quantite: input.quantite,
+              prixAchat: Value(input.prixAchat),
+            ),
+          );
+    });
+  }
+
+  @override
+  Future<void> archiveProduct(int id) async {
+    await (_db.update(_db.produits)..where((tbl) => tbl.id.equals(id))).write(
+      ProduitsCompanion(archiveLe: Value(DateTime.now())),
+    );
   }
 
   @override
   Future<ProductView?> getProduct(int id) async {
-    final row = await (_db.select(_db.products)..where((tbl) => tbl.id.equals(id)))
-        .getSingleOrNull();
-    if (row == null) {
-      return null;
-    }
-    return _toProductView(row);
+    final row = await _produit(id);
+    return row == null ? null : (await _toViews([row])).single;
   }
 
   @override
   Future<List<ProductView>> getProducts({ProductFilter filter = const ProductFilter()}) async {
-    final rows = await (_db.select(_db.products)
-          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
+    final rows = await (_db.select(_db.produits)
+          ..where((t) => t.archiveLe.isNull())
+          ..orderBy([(t) => OrderingTerm.asc(t.nom)]))
         .get();
-    final categoryMap = await _categoryMap();
+    final search = filter.search.trim().toLowerCase();
 
-    return rows
-        .where((p) {
-          final matchesSearch = filter.search.trim().isEmpty ||
-              p.name.toLowerCase().contains(filter.search.trim().toLowerCase()) ||
-              p.sku.toLowerCase().contains(filter.search.trim().toLowerCase()) ||
-              (p.barcode?.contains(filter.search.trim()) ?? false);
-          final matchesCategory = filter.categoryId == null || p.categoryId == filter.categoryId;
-          final matchesLowStock = !filter.lowStockOnly || p.stockQty <= p.lowStockThreshold;
-          return matchesSearch && matchesCategory && matchesLowStock;
-        })
-        .map((row) => _toProductView(row, categoryName: categoryMap[row.categoryId]))
-        .toList();
+    return (await _toViews(rows)).where((p) {
+      final matchesSearch = search.isEmpty || p.name.toLowerCase().contains(search);
+      final matchesCategory = filter.categoryId == null || p.categoryId == filter.categoryId;
+      final matchesLowStock = !filter.lowStockOnly || p.isLowStock;
+      return matchesSearch && matchesCategory && matchesLowStock;
+    }).toList();
   }
 
   @override
-  Future<List<ProductView>> getPopularProducts() async {
-    final rows = await (_db.select(_db.products)
-          ..orderBy([(t) => OrderingTerm.desc(t.stockQty)])
-          ..limit(8))
-        .get();
-    final categoryMap = await _categoryMap();
-    return rows
-        .map((row) => _toProductView(row, categoryName: categoryMap[row.categoryId]))
-        .toList();
-  }
+  Future<int> upsertProduct(ProductUpsertInput input) {
+    if (input.price <= 0) {
+      throw AppException('Le prix doit être supérieur à zéro');
+    }
 
-  @override
-  Future<List<ProductView>> getLowStockProducts() async {
-    final rows = await _db.select(_db.products).get();
-    final categoryMap = await _categoryMap();
-    return rows
-        .where((row) => row.stockQty <= row.lowStockThreshold)
-        .map((row) => _toProductView(row, categoryName: categoryMap[row.categoryId]))
-        .toList();
-  }
+    return _db.transaction(() async {
+      final fiche = ProduitsCompanion(
+        nom: Value(input.name.trim()),
+        categorieId: Value(input.categoryId),
+        seuil: Value(input.lowStockThreshold),
+        unite: Value(input.unit),
+      );
 
-  @override
-  Future<void> updateCategory(CategoryModel category) {
-    return (_db.update(_db.categories)..where((tbl) => tbl.id.equals(category.id))).write(
-      CategoriesCompanion(name: Value(category.name.trim())),
-    );
-  }
+      final int id;
+      if (input.id == null) {
+        id = await _db.into(_db.produits).insert(fiche);
+      } else {
+        id = input.id!;
+        final updated =
+            await (_db.update(_db.produits)..where((tbl) => tbl.id.equals(id))).write(fiche);
+        if (updated == 0) {
+          throw AppException('Produit introuvable');
+        }
+      }
 
-  @override
-  Future<int> upsertProduct(ProductUpsertInput input) async {
-    final now = DateTime.now();
-
-    if (input.id == null) {
-    final id = await _db.into(_db.products).insert(
-            ProductsCompanion.insert(
-              name: input.name.trim(),
-              sku: input.sku.trim(),
-              barcode: Value(input.barcode?.trim()),
-              categoryId: Value(input.categoryId),
-              cost: input.cost,
-              price: input.price,
-              stockQty: input.stockQty,
-              lowStockThreshold: Value(input.lowStockThreshold),
-              unit: Value(input.unit),
-              notes: Value(input.notes),
-              imagePath: Value(input.imagePath),
-              taxable: Value(input.taxable),
-              createdAt: Value(now),
-              updatedAt: Value(now),
-              catalogUpdatedAt: Value(now),
-            ),
-          );
-      if (input.stockQty != 0) {
-        await _db.into(_db.stockMovements).insert(
-              StockMovementsCompanion.insert(
-                productId: id,
-                type: StockMovementType.add.value,
-                qtyChange: input.stockQty,
-                reason: const Value('Stock de départ'),
-                createdAt: Value(now),
-              ),
+      if (await _calculs.prixActuel(id) != input.price) {
+        await _db.into(_db.prix).insert(
+              PrixCompanion.insert(produitId: id, montant: input.price),
             );
       }
+      await _corrigerStock(id, input.stockQty);
+      await _changerPhotoPrincipale(id, input.imagePath);
       return id;
-    }
+    });
+  }
 
-    final existing = await (_db.select(_db.products)..where((tbl) => tbl.id.equals(input.id!)))
+  /// Ajoute l'écart entre la quantité comptée et le stock calculé.
+  Future<void> _corrigerStock(int produitId, int compte) async {
+    final ecart = compte - await _calculs.stock(produitId);
+    if (ecart == 0) return;
+    if (compte < 0) {
+      throw AppException('Le stock ne peut pas être négatif');
+    }
+    await _db.into(_db.mouvementsStock).insert(
+          MouvementsStockCompanion.insert(
+            produitId: produitId,
+            type: TypeMouvement.correction,
+            quantite: ecart,
+          ),
+        );
+  }
+
+  Future<void> _changerPhotoPrincipale(int produitId, String? chemin) async {
+    final actuelle = await (_db.select(_db.photos)
+          ..where((t) => t.produitId.equals(produitId))
+          ..orderBy([(t) => OrderingTerm.asc(t.position)])
+          ..limit(1))
         .getSingleOrNull();
+    if (actuelle?.chemin == chemin) return;
 
-    await (_db.update(_db.products)..where((tbl) => tbl.id.equals(input.id!))).write(
-      ProductsCompanion(
-        name: Value(input.name.trim()),
-        sku: Value(input.sku.trim()),
-        barcode: Value(input.barcode?.trim()),
-        categoryId: Value(input.categoryId),
-        cost: Value(input.cost),
-        price: Value(input.price),
-        stockQty: Value(input.stockQty),
-        lowStockThreshold: Value(input.lowStockThreshold),
-        unit: Value(input.unit),
-        notes: Value(input.notes),
-        imagePath: Value(input.imagePath),
-        taxable: Value(input.taxable),
-        updatedAt: Value(now),
-        catalogUpdatedAt: Value(now),
-      ),
-    );
-
-    // Every stock change is a movement, so a sync can replay it elsewhere.
-    if (existing != null && existing.stockQty != input.stockQty) {
-      await _db.into(_db.stockMovements).insert(
-            StockMovementsCompanion.insert(
-              productId: input.id!,
-              type: StockMovementType.adjust.value,
-              qtyChange: input.stockQty - existing.stockQty,
-              reason: const Value('Modification du produit'),
-              createdAt: Value(now),
-            ),
+    if (actuelle == null) {
+      await _db.into(_db.photos).insert(
+            PhotosCompanion.insert(produitId: produitId, chemin: chemin!, position: 1),
           );
+    } else if (chemin == null) {
+      await (_db.delete(_db.photos)..where((t) => t.id.equals(actuelle.id))).go();
+    } else {
+      await (_db.update(_db.photos)..where((t) => t.id.equals(actuelle.id)))
+          .write(PhotosCompanion(chemin: Value(chemin)));
     }
-
-    return input.id!;
   }
 
-  Future<Map<int, String>> _categoryMap() async {
-    final rows = await _db.select(_db.categories).get();
-    return {for (final c in rows) c.id: c.name};
-  }
+  Future<Produit?> _produit(int id) =>
+      (_db.select(_db.produits)..where((tbl) => tbl.id.equals(id))).getSingleOrNull();
 
-  ProductView _toProductView(Product row, {String? categoryName}) {
-    return ProductView(
-      id: row.id,
-      name: row.name,
-      sku: row.sku,
-      barcode: row.barcode,
-      categoryId: row.categoryId,
-      categoryName: categoryName,
-      cost: row.cost,
-      price: row.price,
-      stockQty: row.stockQty,
-      lowStockThreshold: row.lowStockThreshold,
-      unit: row.unit,
-      notes: row.notes,
-      imagePath: row.imagePath,
-      taxable: row.taxable,
-    );
+  Future<List<ProductView>> _toViews(List<Produit> rows) async {
+    final categories = {for (final c in await getCategories()) c.id: c.name};
+    final prix = await _calculs.prixActuels();
+    final stocks = await _calculs.stocks();
+    // Lues de la dernière à la première : la photo principale l'emporte.
+    final photos = {
+      for (final photo in await (_db.select(_db.photos)
+            ..orderBy([(t) => OrderingTerm.desc(t.position)]))
+          .get())
+        photo.produitId: photo.chemin,
+    };
+
+    return [
+      for (final row in rows)
+        ProductView(
+          id: row.id,
+          name: row.nom,
+          categoryId: row.categorieId,
+          categoryName: categories[row.categorieId],
+          price: prix[row.id] ?? 0,
+          stockQty: stocks[row.id] ?? 0,
+          lowStockThreshold: row.seuil,
+          unit: row.unite,
+          imagePath: photos[row.id],
+        ),
+    ];
   }
 }
 
 class LocalSalesRepository implements SalesRepository {
-  LocalSalesRepository(this._db);
+  LocalSalesRepository(this._db) : _calculs = CalculsDerives(_db);
 
   final AppDatabase _db;
+  final CalculsDerives _calculs;
 
   @override
   Future<SaleCheckoutResult> checkout(SaleCheckoutInput input) async {
     if (input.items.isEmpty) {
       throw AppException('Le panier est vide');
     }
+    if (input.paid < 0) {
+      throw AppException('Le montant payé ne peut pas être négatif');
+    }
 
     return _db.transaction(() async {
-      final settings = await (_db.select(_db.appSettings)
-            ..where((tbl) => tbl.id.equals(1)))
-          .getSingleOrNull();
-      final allowNegativeStock = settings?.allowNegativeStock ?? false;
+      await _verifierPanier(input.items);
 
+      final total = MoneyCalculator.total(
+        input.items.map((e) => MoneyCalculator.lineTotal(unitPrice: e.price, qty: e.qty)),
+      );
       final now = DateTime.now();
-      final productIds = input.items.map((e) => e.productId).toSet().toList();
-      final products = await (_db.select(_db.products)
-            ..where((tbl) => tbl.id.isIn(productIds)))
-          .get();
-      final productById = {for (final product in products) product.id: product};
+      final venteId = await _db.into(_db.ventes).insert(VentesCompanion.insert(date: Value(now)));
 
-      // A product can appear twice (paid line + free goods line): the stock
-      // must cover both together.
-      final wantedQty = <int, int>{};
       for (final item in input.items) {
-        final product = productById[item.productId];
-        if (product == null) {
-          throw AppException('Le produit ${item.name} n’existe plus');
-        }
-        wantedQty[item.productId] = (wantedQty[item.productId] ?? 0) + item.qty;
-        if (!allowNegativeStock && product.stockQty < wantedQty[item.productId]!) {
-          throw AppException('Stock insuffisant pour ${item.name}');
-        }
-      }
-      final stockLeft = {for (final product in products) product.id: product.stockQty};
-
-      final lineTotals = input.items
-          .map(
-            (item) => MoneyCalculator.lineTotal(
-              unitPrice: item.price,
-              qty: item.qty,
-              itemDiscount: item.discount,
-            ),
-          )
-          .toList();
-
-      final subtotal = MoneyCalculator.subtotal(lineTotals);
-      final itemDiscountTotal =
-          MoneyCalculator.round2(input.items.fold(0, (sum, item) => sum + item.discount));
-      // TVA applies only to items individually marked taxable. Use the
-      // product's CURRENT taxable flag from the database (productById, just
-      // fetched above) rather than the cart's snapshot — the cart item may
-      // have been added before the product's TVA toggle was last changed,
-      // which would otherwise silently under/over-tax the sale.
-      final taxableSubtotal = MoneyCalculator.round2(
-        input.items.where((item) => productById[item.productId]?.taxable ?? item.taxable).fold<double>(
-              0,
-              (sum, item) => sum +
-                  MoneyCalculator.lineTotal(
-                    unitPrice: item.price,
-                    qty: item.qty,
-                    itemDiscount: item.discount,
-                  ),
-            ),
-      );
-      final tax = MoneyCalculator.tax(
-        taxableAmount: taxableSubtotal,
-        taxEnabled: false, // Pas de TVA en version 1 (#12).
-        taxRate: input.taxRate,
-      );
-      final total = MoneyCalculator.orderTotal(
-        subtotal: subtotal,
-        orderDiscount: input.orderDiscount,
-        tax: tax,
-      );
-      final discountTotal = MoneyCalculator.round2(itemDiscountTotal + input.orderDiscount);
-      final paid = input.paid;
-      final change = MoneyCalculator.round2(max(0, paid - total));
-
-      final invoiceNo = await _nextInvoiceNo(now);
-
-      final saleId = await _db.into(_db.sales).insert(
-            SalesCompanion.insert(
-              invoiceNo: invoiceNo,
-              createdAt: Value(now),
-              customerId: Value(input.customerId),
-              customerName: Value(
-                (input.customerName == null || input.customerName!.trim().isEmpty)
-                    ? null
-                    : input.customerName!.trim(),
-              ),
-              cashierName: Value(input.cashierName),
-              subtotal: subtotal,
-              discountTotal: discountTotal,
-              taxTotal: tax,
-              total: total,
-              paid: paid,
-              changeAmount: change,
-              paymentMethod: input.paymentMethod.value,
-              status: SaleStatus.completed.value,
-              secondaryCurrencyCode: Value(settings?.secondaryCurrencyCode ?? 'FCFA'),
-              exchangeRateAtSale: Value(settings?.exchangeRate ?? 1),
-            ),
-          );
-
-      for (var i = 0; i < input.items.length; i++) {
-        final item = input.items[i];
-        final product = productById[item.productId]!;
-
-        await _db.into(_db.saleItems).insert(
-              SaleItemsCompanion.insert(
-                saleId: saleId,
-                productId: item.productId,
-                nameSnapshot: item.name,
-                costSnapshot: item.cost,
-                priceSnapshot: item.isFree ? 0 : item.price,
-                qty: item.qty,
-                discount: Value(item.isFree ? 0 : item.discount),
-                lineTotal: item.isFree ? 0 : lineTotals[i],
-                taxable: Value(item.isFree ? false : product.taxable),
-                isFree: Value(item.isFree),
+        final ligneId = await _db.into(_db.lignesVente).insert(
+              LignesVenteCompanion.insert(
+                venteId: venteId,
+                produitId: item.productId,
+                quantite: item.qty,
+                prixUnitaire: item.price,
               ),
             );
-
-        final remaining = stockLeft[product.id]! - item.qty;
-        stockLeft[product.id] = remaining;
-        await (_db.update(_db.products)..where((tbl) => tbl.id.equals(product.id))).write(
-          ProductsCompanion(
-            stockQty: Value(remaining),
-            updatedAt: Value(now),
-          ),
-        );
-
-        await _db.into(_db.stockMovements).insert(
-              StockMovementsCompanion.insert(
-                productId: product.id,
-                type: StockMovementType.sale.value,
-                qtyChange: -item.qty,
-                reason: Value(item.isFree ? 'Vente $invoiceNo (offert)' : 'Vente $invoiceNo'),
-                createdAt: Value(now),
+        await _db.into(_db.mouvementsStock).insert(
+              MouvementsStockCompanion.insert(
+                produitId: item.productId,
+                type: TypeMouvement.vente,
+                quantite: -item.qty,
+                ligneVenteId: Value(ligneId),
+                date: Value(now),
               ),
             );
       }
 
-      if (input.customerId != null && paid < total) {
-        final customer = await (_db.select(_db.customers)
-              ..where((tbl) => tbl.id.equals(input.customerId!)))
-            .getSingleOrNull();
-        if (customer != null) {
-          await (_db.update(_db.customers)..where((tbl) => tbl.id.equals(customer.id))).write(
-            CustomersCompanion(balance: Value(customer.balance + (total - paid))),
-          );
-        }
+      if (input.paid < total) {
+        await _noterCredit(venteId, input, now);
       }
 
       return SaleCheckoutResult(
-        saleId: saleId,
-        invoiceNo: invoiceNo,
+        saleId: venteId,
         total: total,
-        paid: paid,
-        change: change,
+        change: MoneyCalculator.change(paid: input.paid, total: total),
+        resteDu: await _calculs.resteDuVente(venteId),
       );
     });
+  }
+
+  Future<void> _verifierPanier(List<CartItem> items) async {
+    final settings = await LocalSettingsRepository(_db).getSettings();
+    final stocks = await _calculs.stocks();
+    final produits = await (_db.select(_db.produits)
+          ..where((t) => t.id.isIn(items.map((e) => e.productId)) & t.archiveLe.isNull()))
+        .get();
+    final connus = produits.map((p) => p.id).toSet();
+
+    // Un produit peut être sur deux lignes : le stock doit couvrir les deux.
+    final demande = <int, int>{};
+    for (final item in items) {
+      if (!connus.contains(item.productId)) {
+        throw AppException('Le produit ${item.name} n’existe plus');
+      }
+      if (item.qty <= 0 || item.price <= 0) {
+        throw AppException('Quantité ou prix invalide pour ${item.name}');
+      }
+      final voulu = (demande[item.productId] ?? 0) + item.qty;
+      demande[item.productId] = voulu;
+      if (!settings.allowNegativeStock && (stocks[item.productId] ?? 0) < voulu) {
+        throw AppException('Stock insuffisant pour ${item.name}');
+      }
+    }
+  }
+
+  Future<void> _noterCredit(int venteId, SaleCheckoutInput input, DateTime now) async {
+    final nom = input.customerName?.trim() ?? '';
+    if (nom.isEmpty) {
+      throw AppException('Indiquez le client pour vendre à crédit');
+    }
+    final clients = await _db.select(_db.clients).get();
+    final connus = clients.where((c) => c.nom.toLowerCase() == nom.toLowerCase());
+    final clientId = connus.isEmpty
+        ? await _db.into(_db.clients).insert(ClientsCompanion.insert(nom: nom))
+        : connus.first.id;
+
+    final creditId = await _db.into(_db.credits).insert(
+          CreditsCompanion.insert(
+            clientId: clientId,
+            venteId: Value(venteId),
+            date: Value(now),
+          ),
+        );
+    if (input.paid > 0) {
+      await _db.into(_db.paiements).insert(
+            PaiementsCompanion.insert(
+              creditId: creditId,
+              montant: input.paid,
+              date: Value(now),
+            ),
+          );
+    }
   }
 
   @override
   Future<SaleDetailView?> getInvoiceDetail(int saleId) async {
-    final sale = await (_db.select(_db.sales)..where((tbl) => tbl.id.equals(saleId)))
-        .getSingleOrNull();
-    if (sale == null) {
-      return null;
-    }
-    final items = await (_db.select(_db.saleItems)
-          ..where((tbl) => tbl.saleId.equals(saleId)))
+    final sale = (await _ventes()).where((s) => s.id == saleId).firstOrNull;
+    if (sale == null) return null;
+
+    final rows = await (_db.select(_db.lignesVente).join([
+      innerJoin(_db.produits, _db.produits.id.equalsExp(_db.lignesVente.produitId)),
+    ])
+          ..where(_db.lignesVente.venteId.equals(saleId))
+          ..orderBy([OrderingTerm.asc(_db.lignesVente.id)]))
         .get();
-    final returned = await _returnedQtyByItem(saleId);
 
     return SaleDetailView(
-      sale: _toSaleView(sale),
-      items: items.map(_toSaleItemView).toList(),
-      returnedQtyByItemId: returned,
+      sale: sale,
+      resteDu: await _calculs.resteDuVente(saleId),
+      items: [
+        for (final row in rows)
+          SaleItemView(
+            id: row.readTable(_db.lignesVente).id,
+            name: row.readTable(_db.produits).nom,
+            price: row.readTable(_db.lignesVente).prixUnitaire,
+            qty: row.readTable(_db.lignesVente).quantite,
+          ),
+      ],
     );
-  }
-
-  /// saleItemId -> total quantity already returned from that line.
-  Future<Map<int, int>> _returnedQtyByItem(int saleId) async {
-    final returnDocs = await (_db.select(_db.sales)
-          ..where((tbl) => tbl.originalSaleId.equals(saleId)))
-        .get();
-    if (returnDocs.isEmpty) return {};
-    final rows = await (_db.select(_db.saleItems)
-          ..where((tbl) => tbl.saleId.isIn(returnDocs.map((e) => e.id).toList())))
-        .get();
-    final map = <int, int>{};
-    for (final row in rows) {
-      final key = row.originalItemId;
-      if (key == null) continue;
-      map[key] = (map[key] ?? 0) + row.qty.abs();
-    }
-    return map;
   }
 
   @override
   Future<List<SaleSummary>> getInvoices({InvoiceFilter filter = const InvoiceFilter()}) async {
-    final sales = await (_db.select(_db.sales)
-          ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
-        .get();
     final query = filter.search?.trim().toLowerCase() ?? '';
-
-    return sales
-        .where((sale) {
-          final matchesFrom = filter.from == null || !sale.createdAt.isBefore(filter.from!);
-          final matchesTo =
-              filter.to == null || !sale.createdAt.isAfter(filter.to!.add(const Duration(days: 1)));
-          final matchesPayment = filter.paymentMethod == null ||
-              sale.paymentMethod == filter.paymentMethod!.value;
-          final matchesSearch = query.isEmpty ||
-              sale.invoiceNo.toLowerCase().contains(query) ||
-              (sale.customerName ?? '').toLowerCase().contains(query);
-          return matchesFrom && matchesTo && matchesPayment && matchesSearch;
-        })
-        .map(
-          (sale) => SaleSummary(
-            id: sale.id,
-            invoiceNo: sale.invoiceNo,
-            createdAt: sale.createdAt,
-            total: sale.total,
-            paymentMethod: PaymentMethodX.fromValue(sale.paymentMethod),
-            status: SaleStatusX.fromValue(sale.status),
-            customerName: sale.customerName,
-          ),
-        )
-        .toList();
+    return (await _ventes()).where((sale) {
+      final matchesSearch = query.isEmpty ||
+          sale.label.toLowerCase().contains(query) ||
+          (sale.customerName ?? '').toLowerCase().contains(query);
+      return _dansPeriode(sale.createdAt, filter.from, filter.to) && matchesSearch;
+    }).toList();
   }
 
-  @override
-  Future<ReturnResult> returnItems({required int saleId, required List<ReturnItemInput> items}) {
-    if (items.isEmpty) {
-      throw AppException('Choisissez au moins un article');
-    }
+  /// Toutes les ventes, de la plus récente à la plus ancienne.
+  Future<List<SaleSummary>> _ventes() async {
+    final totaux = await _calculs.totauxVentes();
+    final rows = await (_db.select(_db.ventes).join([
+      leftOuterJoin(_db.credits, _db.credits.venteId.equalsExp(_db.ventes.id)),
+      leftOuterJoin(_db.clients, _db.clients.id.equalsExp(_db.credits.clientId)),
+    ])
+          ..orderBy([OrderingTerm.desc(_db.ventes.id)]))
+        .get();
 
-    return _db.transaction(() async {
-      final sale = await (_db.select(_db.sales)..where((tbl) => tbl.id.equals(saleId)))
-          .getSingleOrNull();
-      if (sale == null) {
-        throw AppException('Vente introuvable');
-      }
-      if (sale.invoiceNo.startsWith('RET-')) {
-        throw AppException('A return document cannot be returned');
-      }
-      if (sale.status == SaleStatus.cancelled.value) {
-        throw AppException('This invoice was cancelled');
-      }
-
-      final saleItems = await (_db.select(_db.saleItems)
-            ..where((tbl) => tbl.saleId.equals(saleId)))
-          .get();
-      final saleItemById = {for (final item in saleItems) item.id: item};
-      final alreadyReturned = await _returnedQtyByItem(saleId);
-
-      // Amounts already refunded by earlier return documents of this sale.
-      final previousReturns = await (_db.select(_db.sales)
-            ..where((tbl) => tbl.originalSaleId.equals(saleId)))
-          .get();
-      final prevNet =
-          previousReturns.fold<double>(0, (sum, r) => sum + (-(r.total - r.taxTotal)));
-      final prevTax = previousReturns.fold<double>(0, (sum, r) => sum + (-r.taxTotal));
-
-      // The invoice may carry an order-level discount and TVA that are not
-      // part of each line: refund them proportionally so that returning
-      // everything refunds exactly what the customer paid.
-      final netSale = sale.total - sale.taxTotal;
-      final factor = sale.subtotal > 0 ? netSale / sale.subtotal : 1.0;
-      final taxableBase =
-          saleItems.where((i) => i.taxable).fold<double>(0, (sum, i) => sum + i.lineTotal);
-      final taxRatio = (taxableBase > 0 && sale.taxTotal > 0) ? sale.taxTotal / taxableBase : 0.0;
-
-      // Validate first.
-      final thisReturn = <int, int>{};
-      for (final input in items) {
-        final original = saleItemById[input.saleItemId];
-        if (original == null) {
-          throw AppException('Article de retour invalide');
-        }
-        final available = original.qty - (alreadyReturned[original.id] ?? 0);
-        if (input.qty <= 0 || input.qty > available) {
-          throw AppException('Invalid return quantity for ${original.nameSnapshot}');
-        }
-        thisReturn[original.id] = (thisReturn[original.id] ?? 0) + input.qty;
-      }
-      for (final entry in thisReturn.entries) {
-        final original = saleItemById[entry.key]!;
-        final available = original.qty - (alreadyReturned[original.id] ?? 0);
-        if (entry.value > available) {
-          throw AppException('Invalid return quantity for ${original.nameSnapshot}');
-        }
-      }
-
-      final remainingAfter = saleItems.fold<int>(
-        0,
-        (sum, item) =>
-            sum + item.qty - (alreadyReturned[item.id] ?? 0) - (thisReturn[item.id] ?? 0),
-      );
-      final fullyReturned = remainingAfter <= 0;
-
-      final now = DateTime.now();
-      final returnInvoice = await _nextReturnInvoiceNo(now);
-      final returnSaleId = await _db.into(_db.sales).insert(
-            SalesCompanion.insert(
-              invoiceNo: returnInvoice,
-              createdAt: Value(now),
-              customerId: Value(sale.customerId),
-              customerName: Value(sale.customerName),
-              subtotal: 0,
-              discountTotal: 0,
-              taxTotal: 0,
-              total: 0,
-              paid: 0,
-              changeAmount: 0,
-              paymentMethod: sale.paymentMethod,
-              status: SaleStatus.returned.value,
-              secondaryCurrencyCode: Value(sale.secondaryCurrencyCode),
-              exchangeRateAtSale: Value(sale.exchangeRateAtSale),
-              originalSaleId: Value(saleId),
-            ),
-          );
-
-      double sumBase = 0;
-      double sumNet = 0;
-      double taxRefund = 0;
-
-      for (final entry in thisReturn.entries) {
-        final original = saleItemById[entry.key]!;
-        final qty = entry.value;
-
-        final perUnitLine = original.lineTotal / max(1, original.qty);
-        final perUnitDiscount = original.discount / max(1, original.qty);
-        final base = MoneyCalculator.round2(perUnitLine * qty);
-        final discount = MoneyCalculator.round2(perUnitDiscount * qty);
-
-        sumBase += base;
-        sumNet += MoneyCalculator.round2(base * factor);
-        if (original.taxable) {
-          taxRefund += MoneyCalculator.round2(base * taxRatio);
-        }
-
-        await _db.into(_db.saleItems).insert(
-              SaleItemsCompanion.insert(
-                saleId: returnSaleId,
-                productId: original.productId,
-                nameSnapshot: original.nameSnapshot,
-                costSnapshot: original.costSnapshot,
-                priceSnapshot: original.priceSnapshot,
-                qty: -qty,
-                discount: Value(discount),
-                lineTotal: -base,
-                taxable: Value(original.taxable),
-                isFree: Value(original.isFree),
-                originalItemId: Value(original.id),
-              ),
-            );
-
-        final product = await (_db.select(_db.products)
-              ..where((tbl) => tbl.id.equals(original.productId)))
-            .getSingleOrNull();
-        if (product != null) {
-          await (_db.update(_db.products)..where((tbl) => tbl.id.equals(product.id))).write(
-            ProductsCompanion(
-              stockQty: Value(product.stockQty + qty),
-              updatedAt: Value(now),
-            ),
-          );
-
-          await _db.into(_db.stockMovements).insert(
-                StockMovementsCompanion.insert(
-                  productId: product.id,
-                  type: StockMovementType.returnSale.value,
-                  qtyChange: qty,
-                  reason: Value('Retour ${sale.invoiceNo}'),
-                  createdAt: Value(now),
-                ),
-              );
-        }
-      }
-
-      if (fullyReturned) {
-        // Remove rounding drift: the sum of all returns equals the invoice.
-        sumNet = MoneyCalculator.round2(netSale - prevNet);
-        taxRefund = MoneyCalculator.round2(sale.taxTotal - prevTax);
-      }
-      sumBase = MoneyCalculator.round2(sumBase);
-      sumNet = MoneyCalculator.round2(sumNet);
-      taxRefund = MoneyCalculator.round2(taxRefund);
-      final returnTotal = -MoneyCalculator.round2(sumNet + taxRefund);
-
-      await (_db.update(_db.sales)..where((tbl) => tbl.id.equals(returnSaleId))).write(
-        SalesCompanion(
-          subtotal: Value(-sumBase),
-          discountTotal: Value(MoneyCalculator.round2(max(0, sumBase - sumNet))),
-          taxTotal: Value(-taxRefund),
-          total: Value(returnTotal),
-          paid: Value(returnTotal),
-          status: Value(SaleStatus.returned.value),
+    return [
+      for (final row in rows)
+        SaleSummary(
+          id: row.readTable(_db.ventes).id,
+          createdAt: row.readTable(_db.ventes).date,
+          total: totaux[row.readTable(_db.ventes).id] ?? 0,
+          status: row.readTable(_db.ventes).annuleeLe == null
+              ? SaleStatus.completed
+              : SaleStatus.cancelled,
+          customerName: row.readTableOrNull(_db.clients)?.nom,
         ),
-      );
-
-      await (_db.update(_db.sales)..where((tbl) => tbl.id.equals(saleId))).write(
-        SalesCompanion(
-          status: Value(
-            fullyReturned ? SaleStatus.returned.value : SaleStatus.partiallyReturned.value,
-          ),
-        ),
-      );
-
-      return ReturnResult(returnSaleId: returnSaleId, invoiceNo: returnInvoice);
-    });
+    ];
   }
 
   @override
   Future<void> cancelSale(int saleId) {
     return _db.transaction(() async {
-      final sale = await (_db.select(_db.sales)..where((tbl) => tbl.id.equals(saleId)))
-          .getSingleOrNull();
-      if (sale == null) {
-        throw AppException('Vente introuvable');
-      }
-      if (sale.invoiceNo.startsWith('RET-')) {
-        throw AppException('A return document cannot be cancelled');
-      }
-      if (sale.status != SaleStatus.completed.value) {
-        throw AppException('Only an invoice with no returns can be cancelled');
-      }
-
       final now = DateTime.now();
-      final saleItems = await (_db.select(_db.saleItems)
-            ..where((tbl) => tbl.saleId.equals(saleId)))
-          .get();
+      final updated = await (_db.update(_db.ventes)
+            ..where((t) => t.id.equals(saleId) & t.annuleeLe.isNull()))
+          .write(VentesCompanion(annuleeLe: Value(now)));
+      if (updated == 0) {
+        throw AppException('Vente introuvable ou déjà annulée');
+      }
 
-      for (final item in saleItems) {
-        final product = await (_db.select(_db.products)
-              ..where((tbl) => tbl.id.equals(item.productId)))
-            .getSingleOrNull();
-        if (product == null) continue;
-        await (_db.update(_db.products)..where((tbl) => tbl.id.equals(product.id))).write(
-          ProductsCompanion(
-            stockQty: Value(product.stockQty + item.qty),
-            updatedAt: Value(now),
-          ),
-        );
-        await _db.into(_db.stockMovements).insert(
-              StockMovementsCompanion.insert(
-                productId: product.id,
-                type: StockMovementType.returnSale.value,
-                qtyChange: item.qty,
-                reason: Value('Annulation ${sale.invoiceNo}'),
-                createdAt: Value(now),
+      final lignes =
+          await (_db.select(_db.lignesVente)..where((t) => t.venteId.equals(saleId))).get();
+      for (final ligne in lignes) {
+        await _db.into(_db.mouvementsStock).insert(
+              MouvementsStockCompanion.insert(
+                produitId: ligne.produitId,
+                type: TypeMouvement.annulation,
+                quantite: ligne.quantite,
+                ligneVenteId: Value(ligne.id),
+                date: Value(now),
               ),
             );
       }
-
-      // Undo the credit balance added at checkout for unpaid sales.
-      if (sale.customerId != null && sale.paid < sale.total) {
-        final customer = await (_db.select(_db.customers)
-              ..where((tbl) => tbl.id.equals(sale.customerId!)))
-            .getSingleOrNull();
-        if (customer != null) {
-          await (_db.update(_db.customers)..where((tbl) => tbl.id.equals(customer.id))).write(
-            CustomersCompanion(balance: Value(customer.balance - (sale.total - sale.paid))),
-          );
-        }
-      }
-
-      await (_db.update(_db.sales)..where((tbl) => tbl.id.equals(saleId))).write(
-        SalesCompanion(status: Value(SaleStatus.cancelled.value)),
-      );
     });
   }
-
-  SaleItemView _toSaleItemView(SaleItem item) {
-    return SaleItemView(
-      id: item.id,
-      saleId: item.saleId,
-      productId: item.productId,
-      nameSnapshot: item.nameSnapshot,
-      costSnapshot: item.costSnapshot,
-      priceSnapshot: item.priceSnapshot,
-      qty: item.qty,
-      discount: item.discount,
-      lineTotal: item.lineTotal,
-      taxable: item.taxable,
-      isFree: item.isFree,
-    );
-  }
-
-  SaleView _toSaleView(Sale sale) {
-    return SaleView(
-      id: sale.id,
-      invoiceNo: sale.invoiceNo,
-      createdAt: sale.createdAt,
-      customerId: sale.customerId,
-      customerName: sale.customerName,
-      subtotal: sale.subtotal,
-      discountTotal: sale.discountTotal,
-      taxTotal: sale.taxTotal,
-      total: sale.total,
-      paid: sale.paid,
-      changeAmount: sale.changeAmount,
-      paymentMethod: PaymentMethodX.fromValue(sale.paymentMethod),
-      status: SaleStatusX.fromValue(sale.status),
-      secondaryCurrencyCode: sale.secondaryCurrencyCode,
-      exchangeRateAtSale: sale.exchangeRateAtSale,
-      originalSaleId: sale.originalSaleId,
-      cashierName: sale.cashierName,
-    );
-  }
-
-  Future<String> _nextInvoiceNo(DateTime now) => _nextNumber('INV', now);
-
-  Future<String> _nextReturnInvoiceNo(DateTime now) => _nextNumber('RET', now);
-
-  /// INV-20261118-0001. Never returns a number that already exists.
-  Future<String> _nextNumber(String kind, DateTime now) async {
-    final datePart =
-        '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
-    final prefix = '$kind-$datePart-';
-    final countExp = _db.sales.id.count();
-    final query = _db.selectOnly(_db.sales)
-      ..addColumns([countExp])
-      ..where(_db.sales.invoiceNo.like('$prefix%'));
-    var sequence = ((await query.getSingleOrNull())?.read(countExp) ?? 0) + 1;
-
-    while (true) {
-      final candidate = '$prefix${sequence.toString().padLeft(4, '0')}';
-      final taken = await (_db.select(_db.sales)..where((tbl) => tbl.invoiceNo.equals(candidate)))
-          .getSingleOrNull();
-      if (taken == null) return candidate;
-      sequence++;
-    }
-  }
 }
+
+/// [to] est compris jusqu'au lendemain : le calendrier donne un jour à minuit.
+bool _dansPeriode(DateTime date, DateTime? from, DateTime? to) =>
+    (from == null || !date.isBefore(from)) &&
+    (to == null || !date.isAfter(to.add(const Duration(days: 1))));
 
 class LocalReportsRepository implements ReportsRepository {
   LocalReportsRepository(this._db, this._productRepository);
@@ -844,277 +441,106 @@ class LocalReportsRepository implements ReportsRepository {
   final AppDatabase _db;
   final ProductRepository _productRepository;
 
-  /// Money ledger: every document that is not a cancelled invoice. Original
-  /// invoices count with their full value and each return document (RET-…,
-  /// negative amounts/quantities) cancels its share, so sales, cost and
-  /// profit are always NET of returns.
-  static bool _isLedgerDoc(Sale sale) => sale.status != SaleStatus.cancelled.value;
-
-  /// Return documents created by returnItems() (RET-… invoice numbers).
-  static bool _isReturnDocument(Sale sale) => sale.invoiceNo.startsWith('RET-');
-
-  /// Invoices that still count in "number of invoices": real sales that are
-  /// not fully returned and not cancelled.
-  static bool _isCountedInvoice(Sale sale) =>
-      !_isReturnDocument(sale) &&
-      (sale.status == SaleStatus.completed.value ||
-          sale.status == SaleStatus.partiallyReturned.value);
-
-  /// Net sale value: after item + order discounts, without TVA. Negative for
-  /// return documents.
-  static double _netSales(Sale sale) => sale.total - sale.taxTotal;
-
-  /// Cost of goods: negative for returned (negative-qty) rows.
-  static double _itemsCost(Iterable<SaleItem> items) =>
-      items.fold(0.0, (sum, item) => sum + item.costSnapshot * item.qty);
-
   @override
   Future<DashboardMetrics> getDashboardMetrics({DateTime? since}) async {
-    final allSales = await _db.select(_db.sales).get();
-    final sales = allSales
-        .where(_isLedgerDoc)
-        .where((s) => since == null || !s.createdAt.isBefore(since))
-        .toList();
-    final saleIds = sales.map((e) => e.id).toSet();
-    final allItems = await _db.select(_db.saleItems).get();
-    final items = allItems.where((item) => saleIds.contains(item.saleId)).toList();
-
     final now = DateTime.now();
-    bool isToday(DateTime date) =>
-        date.year == now.year && date.month == now.month && date.day == now.day;
-    bool isMonth(DateTime date) => date.year == now.year && date.month == now.month;
+    final jour = DateTime(now.year, now.month, now.day);
+    final mois = DateTime(now.year, now.month);
 
-    final todaySalesRows = sales.where((sale) => isToday(sale.createdAt)).toList();
-    final monthSalesRows = sales.where((sale) => isMonth(sale.createdAt)).toList();
+    final lignes = (await _lignesVendues())
+        .where((l) => since == null || !l.date.isBefore(since))
+        .where((l) => !l.date.isBefore(mois))
+        .toList();
+    final lignesJour = lignes.where((l) => !l.date.isBefore(jour)).toList();
 
-    final todayIds = todaySalesRows.map((e) => e.id).toSet();
-    final monthIds = monthSalesRows.map((e) => e.id).toSet();
-
-    final todayItems = items.where((item) => todayIds.contains(item.saleId));
-    final monthItems = items.where((item) => monthIds.contains(item.saleId));
-
-    final todaySales = todaySalesRows.fold(0.0, (sum, e) => sum + _netSales(e));
-    final monthSales = monthSalesRows.fold(0.0, (sum, e) => sum + _netSales(e));
-
-    // Profit = Net sales - Cost (both already net of returns).
-    final todayProfit = MoneyCalculator.round2(todaySales - _itemsCost(todayItems));
-    final monthProfit = MoneyCalculator.round2(monthSales - _itemsCost(monthItems));
-
-    final qtyMap = <String, int>{};
-    for (final item in monthItems.where((item) => !item.isFree)) {
-      qtyMap[item.nameSnapshot] = (qtyMap[item.nameSnapshot] ?? 0) + item.qty;
-    }
-    final bestSellers = qtyMap.entries
-        .where((entry) => entry.value > 0)
-        .map((entry) => BestSellerMetric(productName: entry.key, qty: entry.value))
-        .toList()
-      ..sort((a, b) => b.qty.compareTo(a.qty));
+    final bestSellers = _parProduit(lignes)..sort((a, b) => b.qty.compareTo(a.qty));
 
     return DashboardMetrics(
-      todaySales: MoneyCalculator.round2(todaySales),
-      todayInvoices: todaySalesRows.where(_isCountedInvoice).length,
-      monthSales: MoneyCalculator.round2(monthSales),
-      monthInvoices: monthSalesRows.where(_isCountedInvoice).length,
-      todayProfit: todayProfit,
-      monthProfit: monthProfit,
-      bestSellers: bestSellers.take(5).toList(),
+      todaySales: MoneyCalculator.total(lignesJour.map((l) => l.total)),
+      todayInvoices: lignesJour.map((l) => l.venteId).toSet().length,
+      monthSales: MoneyCalculator.total(lignes.map((l) => l.total)),
+      monthInvoices: lignes.map((l) => l.venteId).toSet().length,
+      bestSellers: [
+        for (final m in bestSellers.take(5))
+          BestSellerMetric(productName: m.productName, qty: m.qty),
+      ],
     );
   }
 
   @override
-  Future<PeriodSummary> periodSummary({DateTime? from, DateTime? to}) async {
-    final allSales = await _db.select(_db.sales).get();
-    final inRange = allSales.where((sale) {
-      final fromOk = from == null || !sale.createdAt.isBefore(from);
-      final toOk = to == null || !sale.createdAt.isAfter(to.add(const Duration(days: 1)));
-      return fromOk && toOk;
-    }).toList();
-
-    final ledger = inRange.where(_isLedgerDoc).toList();
-    final returns = inRange.where(_isReturnDocument).toList();
-
-    final ledgerIds = ledger.map((e) => e.id).toSet();
-    final items = ledgerIds.isEmpty
-        ? const <SaleItem>[]
-        : await (_db.select(_db.saleItems)..where((tbl) => tbl.saleId.isIn(ledgerIds.toList()))).get();
-
-    return PeriodSummary(
-      invoiceCount: ledger.where(_isCountedInvoice).length,
-      totalSales: MoneyCalculator.round2(ledger.fold(0.0, (sum, e) => sum + _netSales(e))),
-      totalCost: MoneyCalculator.round2(_itemsCost(items)),
-      returnCount: returns.length,
-      totalReturns: MoneyCalculator.round2(returns.fold(0.0, (sum, e) => sum + _netSales(e).abs())),
-    );
-  }
-
-  @override
-  Future<List<InventoryReportRow>> inventoryReportRows() async {
-    final products = await _productRepository.getProducts();
-    return products
-        .map(
-          (p) => InventoryReportRow(
-            name: p.name,
-            sku: p.sku,
-            category: p.categoryName ?? '-',
-            stock: p.stockQty,
-            cost: p.cost,
-            price: p.price,
-            lowStock: p.isLowStock,
-          ),
-        )
-        .toList();
-  }
-
-  @override
-  Future<List<ProductView>> lowStockProducts() => _productRepository.getLowStockProducts();
+  Future<List<ProductView>> lowStockProducts() =>
+      _productRepository.getProducts(filter: const ProductFilter(lowStockOnly: true));
 
   @override
   Future<List<SalesByProductMetric>> salesByProduct({DateTime? from, DateTime? to}) async {
-    final sales = await _db.select(_db.sales).get();
-    final saleIds = sales
-        .where(_isLedgerDoc)
-        .where((sale) {
-          final fromOk = from == null || !sale.createdAt.isBefore(from);
-          final toOk = to == null || !sale.createdAt.isAfter(to.add(const Duration(days: 1)));
-          return fromOk && toOk;
-        })
-        .map((e) => e.id)
-        .toSet();
+    final lignes = (await _lignesVendues()).where((l) => _dansPeriode(l.date, from, to));
+    return _parProduit(lignes)..sort((a, b) => b.total.compareTo(a.total));
+  }
 
-    final items = await (_db.select(_db.saleItems)
-          ..where((tbl) => tbl.saleId.isIn(saleIds.toList())))
-        .get();
-
+  List<SalesByProductMetric> _parProduit(Iterable<_LigneVendue> lignes) {
     final metrics = <int, SalesByProductMetric>{};
-    for (final item in items.where((item) => !item.isFree)) {
-      final existing = metrics[item.productId];
-      metrics[item.productId] = SalesByProductMetric(
-        productId: item.productId,
-        productName: item.nameSnapshot,
-        qty: (existing?.qty ?? 0) + item.qty,
-        total: MoneyCalculator.round2((existing?.total ?? 0) + item.lineTotal),
+    for (final ligne in lignes) {
+      final existing = metrics[ligne.produitId];
+      metrics[ligne.produitId] = SalesByProductMetric(
+        productId: ligne.produitId,
+        productName: ligne.nom,
+        qty: (existing?.qty ?? 0) + ligne.quantite,
+        total: (existing?.total ?? 0) + ligne.total,
       );
     }
-
-    final list = metrics.values.where((m) => m.qty != 0).toList()..sort((a, b) => b.total.compareTo(a.total));
-    return list;
+    return metrics.values.toList();
   }
 
-  /// Free goods handed out in the period, net of returns, per product.
-  @override
-  Future<List<FreeGoodsRow>> freeGoods({DateTime? from, DateTime? to}) async {
-    final sales = await _db.select(_db.sales).get();
-    final ids = sales
-        .where(_isLedgerDoc)
-        .where((sale) {
-          final fromOk = from == null || !sale.createdAt.isBefore(from);
-          final toOk = to == null || !sale.createdAt.isAfter(to.add(const Duration(days: 1)));
-          return fromOk && toOk;
-        })
-        .map((e) => e.id)
-        .toList();
-    if (ids.isEmpty) return const [];
-
-    final items = await (_db.select(_db.saleItems)
-          ..where((tbl) => tbl.saleId.isIn(ids) & tbl.isFree.equals(true)))
+  /// Lignes des ventes non annulées.
+  Future<List<_LigneVendue>> _lignesVendues() async {
+    final rows = await (_db.select(_db.lignesVente).join([
+      innerJoin(_db.ventes, _db.ventes.id.equalsExp(_db.lignesVente.venteId)),
+      innerJoin(_db.produits, _db.produits.id.equalsExp(_db.lignesVente.produitId)),
+    ])
+          ..where(_db.ventes.annuleeLe.isNull()))
         .get();
-
-    final qtyByName = <String, int>{};
-    final costByName = <String, double>{};
-    for (final item in items) {
-      qtyByName[item.nameSnapshot] = (qtyByName[item.nameSnapshot] ?? 0) + item.qty;
-      costByName[item.nameSnapshot] =
-          (costByName[item.nameSnapshot] ?? 0) + item.costSnapshot * item.qty;
-    }
-    return [
-      for (final entry in qtyByName.entries)
-        if (entry.value != 0)
-          FreeGoodsRow(
-            productName: entry.key,
-            qty: entry.value,
-            cost: MoneyCalculator.round2(costByName[entry.key] ?? 0),
-          ),
-    ]..sort((a, b) => b.qty.compareTo(a.qty));
-  }
-
-  @override
-  Future<List<SalesReportRow>> salesReportRows({DateTime? from, DateTime? to}) async {
-    final sales = await _db.select(_db.sales).get();
-    return sales
-        .where((sale) {
-          final fromOk = from == null || !sale.createdAt.isBefore(from);
-          final toOk = to == null || !sale.createdAt.isAfter(to.add(const Duration(days: 1)));
-          return fromOk && toOk;
-        })
-        .map(
-          (sale) => SalesReportRow(
-            invoiceNo: sale.invoiceNo,
-            date: sale.createdAt,
-            total: sale.total,
-            paymentMethod: sale.paymentMethod,
-            status: sale.status,
-          ),
-        )
-        .toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
+    return rows.map((row) {
+      final ligne = row.readTable(_db.lignesVente);
+      return (
+        venteId: ligne.venteId,
+        produitId: ligne.produitId,
+        nom: row.readTable(_db.produits).nom,
+        date: row.readTable(_db.ventes).date,
+        quantite: ligne.quantite,
+        total: MoneyCalculator.lineTotal(unitPrice: ligne.prixUnitaire, qty: ligne.quantite),
+      );
+    }).toList();
   }
 }
 
+typedef _LigneVendue = ({
+  int venteId,
+  int produitId,
+  String nom,
+  DateTime date,
+  int quantite,
+  int total,
+});
+
 class LocalPartyRepository implements PartyRepository {
-  LocalPartyRepository(this._db);
+  LocalPartyRepository(this._db) : _calculs = CalculsDerives(_db);
 
   final AppDatabase _db;
-
-  @override
-  Future<void> deleteCustomer(int id) {
-    return (_db.delete(_db.customers)..where((tbl) => tbl.id.equals(id))).go();
-  }
+  final CalculsDerives _calculs;
 
   @override
   Future<List<CustomerModel>> getCustomers() async {
-    final rows = await (_db.select(_db.customers)
-          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
-        .get();
-    return rows
-        .map(
-          (e) => CustomerModel(
-            id: e.id,
-            name: e.name,
-            phone: e.phone,
-            notes: e.notes,
-            balance: e.balance,
-          ),
-        )
-        .toList();
-  }
-
-  @override
-  Future<int> upsertCustomer({
-    int? id,
-    required String name,
-    String? phone,
-    String? notes,
-    double balance = 0,
-  }) async {
-    if (id == null) {
-      return _db.into(_db.customers).insert(
-            CustomersCompanion.insert(
-              name: name,
-              phone: Value(phone),
-              notes: Value(notes),
-              balance: Value(balance),
-            ),
-          );
-    }
-
-    await (_db.update(_db.customers)..where((tbl) => tbl.id.equals(id))).write(
-      CustomersCompanion(
-        name: Value(name),
-        phone: Value(phone),
-        notes: Value(notes),
-        balance: Value(balance),
-      ),
-    );
-    return id;
+    final restes = await _calculs.resteDuParClient();
+    final rows =
+        await (_db.select(_db.clients)..orderBy([(t) => OrderingTerm.asc(t.nom)])).get();
+    return [
+      for (final row in rows)
+        CustomerModel(
+          id: row.id,
+          name: row.nom,
+          phone: row.telephone,
+          balance: restes[row.id] ?? 0,
+        ),
+    ];
   }
 }
