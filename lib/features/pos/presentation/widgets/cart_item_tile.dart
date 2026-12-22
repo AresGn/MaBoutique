@@ -10,32 +10,23 @@ class CartItemTile extends StatelessWidget {
     super.key,
     required this.item,
     required this.currency,
-    required this.canEditPrice,
     required this.onIncrease,
     required this.onDecrease,
     required this.onRemove,
-    required this.onDiscountEdit,
     required this.onPriceEdit,
-    required this.onFree,
   });
 
   final CartItem item;
   final String currency;
-  final bool canEditPrice;
   final VoidCallback onIncrease;
   final VoidCallback onDecrease;
   final VoidCallback onRemove;
-  final ValueChanged<double> onDiscountEdit;
-  final ValueChanged<double> onPriceEdit;
-
-  /// "F": add one unit of this product as free goods.
-  final VoidCallback onFree;
+  final ValueChanged<int> onPriceEdit;
 
   @override
   Widget build(BuildContext context) {
-    final lineTotal = (item.price * item.qty) - item.discount;
     return Dismissible(
-      key: ValueKey('cart_${item.productId}_${item.isFree}'),
+      key: ValueKey('cart_${item.productId}'),
       direction: DismissDirection.endToStart,
       onDismissed: (_) => onRemove(),
       background: Container(
@@ -59,11 +50,8 @@ class CartItemTile extends StatelessWidget {
                     child: Text(item.name, style: Theme.of(context).textTheme.titleMedium),
                   ),
                   Text(
-                    item.isFree ? 'Offert' : AppFormatters.money(lineTotal, currency: currency),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: item.isFree ? Theme.of(context).colorScheme.tertiary : null,
-                          fontWeight: item.isFree ? FontWeight.w700 : null,
-                        ),
+                    AppFormatters.money(item.price * item.qty, currency: currency),
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ],
               ),
@@ -84,36 +72,7 @@ class CartItemTile extends StatelessWidget {
                       _QtyButton(icon: Icons.add, onTap: onIncrease),
                     ],
                   ),
-                  if (!item.isFree)
-                    Tooltip(
-                      message: 'Offert',
-                      child: OutlinedButton(
-                        onPressed: onFree,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(44, 36),
-                          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                        ),
-                        child: const Text('F', style: TextStyle(fontWeight: FontWeight.w700)),
-                      ),
-                    ),
-                  if (item.isFree)
-                    Text(
-                      'Offert',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  if (!item.isFree)
                   TextButton.icon(
-                    onPressed: () => _showAmountDialog(
-                      context,
-                      title: context.l10n.tr('itemDiscount'),
-                      initial: item.discount,
-                      onSubmit: onDiscountEdit,
-                    ),
-                    icon: const Icon(Icons.discount_outlined),
-                    label: Text('${context.l10n.tr('discount')} ${item.discount.toStringAsFixed(2)}'),
-                  ),
-                  if (canEditPrice && !item.isFree)
-                    TextButton.icon(
                       onPressed: () => _showAmountDialog(
                         context,
                         title: context.l10n.tr('editItemPrice'),
@@ -121,7 +80,7 @@ class CartItemTile extends StatelessWidget {
                         onSubmit: onPriceEdit,
                       ),
                       icon: const Icon(Icons.edit_outlined),
-                      label: Text(item.price.toStringAsFixed(2)),
+                      label: Text(AppFormatters.money(item.price, currency: currency)),
                     ),
                 ],
               ),
@@ -135,24 +94,24 @@ class CartItemTile extends StatelessWidget {
   Future<void> _showAmountDialog(
     BuildContext context, {
     required String title,
-    required double initial,
-    required ValueChanged<double> onSubmit,
+    required int initial,
+    required ValueChanged<int> onSubmit,
   }) async {
-    final controller = TextEditingController(text: initial.toStringAsFixed(2));
-    final result = await showDialog<double>(
+    final controller = TextEditingController(text: '$initial');
+    final result = await showDialog<int>(
       context: context,
       builder: (context) {
         return AlertDialog(
           title: Text(title),
           content: TextField(
             controller: controller,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            keyboardType: TextInputType.number,
             autofocus: true,
           ),
           actions: [
             TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l10n.tr('cancel'))),
             FilledButton(
-              onPressed: () => Navigator.of(context).pop(double.tryParse(controller.text.trim()) ?? initial),
+              onPressed: () => Navigator.of(context).pop(int.tryParse(controller.text.trim()) ?? initial),
               child: Text(context.l10n.tr('save')),
             ),
           ],

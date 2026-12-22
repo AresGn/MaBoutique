@@ -57,15 +57,15 @@ class AmountField extends StatelessWidget {
 
   final TextEditingController controller;
   final String? label;
-  final ValueChanged<double>? onChanged;
+  final ValueChanged<int>? onChanged;
 
   @override
   Widget build(BuildContext context) {
     return AppTextField(
       controller: controller,
       label: label,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      onChanged: (value) => onChanged?.call(double.tryParse(value) ?? 0),
+      keyboardType: TextInputType.number,
+      onChanged: (value) => onChanged?.call(int.tryParse(value.trim()) ?? 0),
     );
   }
 }

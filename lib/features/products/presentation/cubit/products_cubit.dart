@@ -94,10 +94,10 @@ class ProductsCubit extends Cubit<ProductsState> {
     }
   }
 
-  Future<void> deleteProduct(int id) async {
+  Future<void> archiveProduct(int id) async {
     emit(state.copyWith(loading: true, clearError: true));
     try {
-      await _productRepository.deleteProduct(id);
+      await _productRepository.archiveProduct(id);
       await load();
     } on AppException catch (e) {
       emit(state.copyWith(loading: false, error: e.message));

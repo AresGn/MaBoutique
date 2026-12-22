@@ -13,10 +13,9 @@ import '../../../../core/widgets/states.dart';
 import '../../../../domain/repositories/repositories.dart';
 import '../invoice_status.dart';
 
-enum _InvoiceTypeFilter { all, sales, returns, cancelled }
+enum _InvoiceTypeFilter { all, sales, cancelled }
 
-/// Every invoice, newest first. Open one to see its details, send/print it
-/// again, return items from it or cancel it.
+/// Toutes les ventes, la plus récente d’abord.
 class InvoicesPage extends StatefulWidget {
   const InvoicesPage({super.key});
 
@@ -80,11 +79,7 @@ class _InvoicesPageState extends State<InvoicesPage> {
         case _InvoiceTypeFilter.all:
           return true;
         case _InvoiceTypeFilter.sales:
-          return !invoice.isReturnDocument && invoice.status != SaleStatus.cancelled;
-        case _InvoiceTypeFilter.returns:
-          return invoice.isReturnDocument ||
-              invoice.status == SaleStatus.returned ||
-              invoice.status == SaleStatus.partiallyReturned;
+          return invoice.status != SaleStatus.cancelled;
         case _InvoiceTypeFilter.cancelled:
           return invoice.status == SaleStatus.cancelled;
       }
@@ -104,8 +99,6 @@ class _InvoicesPageState extends State<InvoicesPage> {
           return 'Tout';
         case _InvoiceTypeFilter.sales:
           return 'Ventes';
-        case _InvoiceTypeFilter.returns:
-          return 'Retours';
         case _InvoiceTypeFilter.cancelled:
           return 'Annulées';
       }
@@ -176,7 +169,7 @@ class _InvoicesPageState extends State<InvoicesPage> {
                                 final name = (invoice.customerName ?? '').trim();
                                 return ListTile(
                                   contentPadding: EdgeInsets.zero,
-                                  title: Text(invoice.invoiceNo),
+                                  title: Text(invoice.label),
                                   subtitle: Text(
                                     name.isEmpty
                                         ? AppFormatters.shortDate(invoice.createdAt)
@@ -190,20 +183,13 @@ class _InvoicesPageState extends State<InvoicesPage> {
                                         AppFormatters.money(
                                           invoice.total,
                                           currency: settings.currency,
-                                          exchangeRate: settings.exchangeRate,
                                         ),
                                         style: Theme.of(context).textTheme.titleSmall,
                                       ),
                                       const SizedBox(height: 4),
                                       StatusChip(
-                                        label: invoiceStatusLabel(
-                                          invoice.status,
-                                          isReturnDocument: invoice.isReturnDocument,
-                                        ),
-                                        color: invoiceStatusColor(
-                                          invoice.status,
-                                          isReturnDocument: invoice.isReturnDocument,
-                                        ),
+                                        label: invoiceStatusLabel(invoice.status),
+                                        color: invoiceStatusColor(invoice.status),
                                       ),
                                     ],
                                   ),

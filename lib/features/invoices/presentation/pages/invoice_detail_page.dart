@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/models/app_models.dart';
 import '../../../../core/state/app_cubit.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/cards.dart';
@@ -83,16 +84,14 @@ class _InvoiceDetailView extends StatelessWidget {
         }
 
         final sale = detail.sale;
-        final isReturnDoc = sale.isReturnDocument;
         final customerLabel = (sale.customerName == null || sale.customerName!.trim().isEmpty)
             ? l10n.tr('noName')
             : sale.customerName!.trim();
         final itemCount = detail.items.fold<int>(0, (sum, item) => sum + item.qty);
         final cubit = context.read<InvoiceDetailCubit>();
-        final busy = state.working || state.returning;
 
         return Scaffold(
-          appBar: AppBar(title: Text(sale.invoiceNo)),
+          appBar: AppBar(title: Text(sale.label)),
           body: ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
@@ -105,8 +104,8 @@ class _InvoiceDetailView extends StatelessWidget {
                     ),
                   ),
                   StatusChip(
-                    label: invoiceStatusLabel(sale.status, isReturnDocument: isReturnDoc),
-                    color: invoiceStatusColor(sale.status, isReturnDocument: isReturnDoc),
+                    label: invoiceStatusLabel(sale.status),
+                    color: invoiceStatusColor(sale.status),
                   ),
                 ],
               ),
@@ -115,8 +114,6 @@ class _InvoiceDetailView extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: AppSpacing.xs),
               Text('${l10n.tr('customerName')}: $customerLabel'),
-              if ((sale.cashierName ?? '').isNotEmpty)
-                Text('Vendu par : ${sale.cashierName}'),
               const SizedBox(height: AppSpacing.md),
               Card(
                 child: Padding(
@@ -147,11 +144,6 @@ class _InvoiceDetailView extends StatelessWidget {
                       const Divider(),
                       ...detail.items.map(
                         (item) {
-                          final returned = detail.returnedQtyByItemId[item.id] ?? 0;
-                          final maxQty = detail.returnableQty(item).clamp(0, item.qty);
-                          final returnQty = state.returnQtyByItemId[item.id] ?? 0;
-                          final showReturnControls = state.isReturnable && maxQty > 0;
-
                           return Padding(
                             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                             child: Column(
@@ -161,60 +153,21 @@ class _InvoiceDetailView extends StatelessWidget {
                                   children: [
                                     Expanded(
                                       flex: 3,
-                                      child: Row(
-                                        children: [
-                                          Flexible(child: Text(item.nameSnapshot)),
-                                        ],
-                                      ),
+                                      child: Text(item.name),
                                     ),
                                     Expanded(
                                       child: Text('${item.qty}', textAlign: TextAlign.center),
                                     ),
                                     Expanded(
-                                      child: Text(item.isFree ? 'Offert' : item.priceSnapshot.toStringAsFixed(2),
+                                      child: Text('${item.price}',
                                           textAlign: TextAlign.end),
                                     ),
                                     Expanded(
-                                      child: Text(item.isFree ? 'Offert' : item.lineTotal.toStringAsFixed(2),
+                                      child: Text('${item.lineTotal}',
                                           textAlign: TextAlign.end),
                                     ),
                                   ],
                                 ),
-                                if (!isReturnDoc && returned > 0)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 2),
-                                    child: Text(
-                                      '$returned rendu(s) sur ${item.qty}',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(color: Colors.orange.shade800),
-                                    ),
-                                  ),
-                                if (showReturnControls) ...[
-                                  const SizedBox(height: AppSpacing.xs),
-                                  Row(
-                                    children: [
-                                      Text('${l10n.tr('returnQty')} ($maxQty):'),
-                                      const SizedBox(width: AppSpacing.sm),
-                                      IconButton.filledTonal(
-                                        onPressed: returnQty <= 0
-                                            ? null
-                                            : () => cubit.setReturnQty(item.id, returnQty - 1),
-                                        icon: const Icon(Icons.remove),
-                                      ),
-                                      const SizedBox(width: AppSpacing.xs),
-                                      Text('$returnQty', style: Theme.of(context).textTheme.titleMedium),
-                                      const SizedBox(width: AppSpacing.xs),
-                                      IconButton.filled(
-                                        onPressed: returnQty >= maxQty
-                                            ? null
-                                            : () => cubit.setReturnQty(item.id, returnQty + 1),
-                                        icon: const Icon(Icons.add),
-                                      ),
-                                    ],
-                                  ),
-                                ],
                               ],
                             ),
                           );
@@ -227,6 +180,13 @@ class _InvoiceDetailView extends StatelessWidget {
                         AppFormatters.money(sale.total, currency: settings.currency),
                         bold: true,
                       ),
+                      if (detail.resteDu > 0)
+                        _totalLine(
+                          context,
+                          'Reste dû',
+                          AppFormatters.money(detail.resteDu, currency: settings.currency),
+                          bold: true,
+                        ),
                       _totalLine(context, l10n.tr('itemCount'), '$itemCount'),
                     ],
                   ),
@@ -239,32 +199,13 @@ class _InvoiceDetailView extends StatelessWidget {
                 const LinearProgressIndicator(),
               ],
 
-              // Return + cancel: admin only.
-              if (state.isReturnable) ...[
-                const SizedBox(height: AppSpacing.md),
-                FilledButton.icon(
-                  onPressed: state.canReturn && !busy
-                      ? () async {
-                          final ok = await _confirm(
-                            context,
-                            title: 'Confirmer le retour',
-                            message: 'Les articles choisis reviennent en stock et sont retirés des ventes.',
-                            confirmLabel: 'Confirmer',
-                          );
-                          if (ok) await cubit.submitReturn();
-                        }
-                      : null,
-                  icon: const Icon(Icons.undo),
-                  label: Text(state.returning ? l10n.tr('processingReturn') : l10n.tr('returnSelectedItems')),
-                ),
-              ],
               if (state.isCancellable) ...[
                 const SizedBox(height: AppSpacing.sm),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Theme.of(context).colorScheme.error,
                   ),
-                  onPressed: busy
+                  onPressed: state.working
                       ? null
                       : () async {
                           final ok = await _confirm(
@@ -279,14 +220,7 @@ class _InvoiceDetailView extends StatelessWidget {
                   label: Text('Annuler la vente'),
                 ),
               ],
-              if (state.lastReturnInvoice != null) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  '${l10n.tr('returnCreated')}: ${state.lastReturnInvoice}',
-                  style: TextStyle(color: Theme.of(context).colorScheme.primary),
-                ),
-              ],
-              if (state.info == 'cancelled') ...[
+              if (sale.status == SaleStatus.cancelled) ...[
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   'Vente annulée, stock remis.',

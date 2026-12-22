@@ -6,9 +6,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/l10n/app_localizations.dart';
-import '../../../../core/models/app_models.dart';
 import '../../../../core/state/app_cubit.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/utils/money_calculator.dart';
 import '../../../../core/widgets/buttons.dart';
 import '../../../../core/widgets/cards.dart';
 import '../../../../core/widgets/fields.dart';
@@ -27,8 +27,6 @@ class PosPage extends StatelessWidget {
       create: (context) => PosCubit(
         productRepository: deps.productRepository,
         salesRepository: deps.salesRepository,
-        settingsRepository: deps.settingsRepository,
-        partyRepository: deps.partyRepository,
       )..load(),
       child: const _PosView(),
     );
@@ -223,14 +221,11 @@ class _CartPane extends StatelessWidget {
               return CartItemTile(
                 item: item,
                 currency: currency,
-                canEditPrice: true,
                 onIncrease: () =>
-                    context.read<PosCubit>().updateItemQty(item.productId, item.qty + 1, free: item.isFree),
+                    context.read<PosCubit>().updateItemQty(item.productId, item.qty + 1),
                 onDecrease: () =>
-                    context.read<PosCubit>().updateItemQty(item.productId, item.qty - 1, free: item.isFree),
-                onRemove: () => context.read<PosCubit>().removeFromCart(item.productId, free: item.isFree),
-                onFree: () => context.read<PosCubit>().addFreeUnit(item.productId),
-                onDiscountEdit: (value) => context.read<PosCubit>().setItemDiscount(item.productId, value),
+                    context.read<PosCubit>().updateItemQty(item.productId, item.qty - 1),
+                onRemove: () => context.read<PosCubit>().removeFromCart(item.productId),
                 onPriceEdit: (value) => context.read<PosCubit>().setItemPrice(item.productId, value),
               );
             },
@@ -254,12 +249,9 @@ class _CheckoutBar extends StatefulWidget {
 class _CheckoutBarState extends State<_CheckoutBar> {
   Future<void> _openCheckoutSheet(BuildContext context, PosState state) async {
     final cubit = context.read<PosCubit>();
-    final discountController = TextEditingController(text: state.orderDiscount.toStringAsFixed(2));
-    final customerNameController = TextEditingController(text: state.customerName ?? '');
-    final paidController = TextEditingController(
-      text: (state.paid > 0 ? state.paid : state.total).toStringAsFixed(2),
-    );
-    var method = state.paymentMethod;
+    final customerNameController = TextEditingController();
+    final paidController = TextEditingController(text: '${state.total}');
+    int paid() => int.tryParse(paidController.text.trim()) ?? 0;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -291,33 +283,9 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     AmountField(
-                      controller: discountController,
-                      label: sheetContext.l10n.tr('orderDiscount'),
-                      onChanged: (_) {},
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    AppDropdown<PaymentMethod>(
-                      label: sheetContext.l10n.tr('fieldPayment'),
-                      value: method,
-                      items: PaymentMethod.values
-                          .map(
-                            (value) => DropdownMenuItem(
-                              value: value,
-                              child: Text(value.value.toUpperCase()),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        if (value != null) {
-                          setSheetState(() => method = value);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    AmountField(
                       controller: paidController,
                       label: sheetContext.l10n.tr('paid'),
-                      onChanged: (_) {},
+                      onChanged: (_) => setSheetState(() {}),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Row(
@@ -334,8 +302,7 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                           child: SummaryCard(
                             title: sheetContext.l10n.tr('change'),
                             value: AppFormatters.money(
-                              ((double.tryParse(paidController.text) ?? 0) - state.total)
-                                  .clamp(0, double.infinity),
+                              MoneyCalculator.change(paid: paid(), total: state.total),
                               currency: widget.currency,
                             ),
                             icon: Icons.currency_exchange,
@@ -350,11 +317,10 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                       icon: Icons.check_circle_outline,
                       minHeight: 52,
                       onPressed: () async {
-                        cubit.setCustomerName(customerNameController.text);
-                        cubit.setOrderDiscount(double.tryParse(discountController.text) ?? 0);
-                        cubit.setPaymentMethod(method);
-                        cubit.setPaid(double.tryParse(paidController.text) ?? 0);
-                        await cubit.checkout();
+                        await cubit.checkout(
+                          paid: paid(),
+                          customerName: customerNameController.text,
+                        );
                         if (sheetContext.mounted) {
                           Navigator.of(sheetContext).pop();
                         }
@@ -369,7 +335,6 @@ class _CheckoutBarState extends State<_CheckoutBar> {
       },
     );
 
-    discountController.dispose();
     customerNameController.dispose();
     paidController.dispose();
   }
@@ -411,15 +376,6 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                           icon: Icons.payments_outlined,
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: SummaryCard(
-                          title: context.l10n.tr('change'),
-                          value: AppFormatters.money(state.change, currency: widget.currency),
-                          icon: Icons.currency_exchange,
-                          color: Colors.green,
-                        ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -432,15 +388,6 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                           title: context.l10n.tr('total'),
                           value: AppFormatters.money(state.total, currency: widget.currency),
                           icon: Icons.payments_outlined,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: SummaryCard(
-                          title: context.l10n.tr('change'),
-                          value: AppFormatters.money(state.change, currency: widget.currency),
-                          icon: Icons.currency_exchange,
-                          color: Colors.green,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.md),
@@ -462,7 +409,9 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          state.infoMessage ?? 'Vente enregistrée : ${state.lastResult!.invoiceNo}',
+                          state.lastResult!.resteDu > 0
+                              ? 'Vente enregistrée. Reste dû : ${AppFormatters.money(state.lastResult!.resteDu, currency: widget.currency)}'
+                              : 'Vente enregistrée',
                           style: TextStyle(color: Theme.of(context).colorScheme.primary),
                         ),
                         const SizedBox(height: AppSpacing.xs),

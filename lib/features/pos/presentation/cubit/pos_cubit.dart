@@ -15,74 +15,24 @@ class PosState extends Equatable {
     this.error,
     this.products = const [],
     this.filteredProducts = const [],
-    this.popularProducts = const [],
     this.cart = const [],
     this.categories = const [],
-    this.customers = const [],
     this.filter = const ProductFilter(),
-    this.selectedCustomerId,
-    this.customerName,
-    this.paymentMethod = PaymentMethod.cash,
-    this.orderDiscount = 0,
-    this.taxEnabled = false,
-    this.taxRate = 0.11,
-    this.paid = 0,
     this.lastResult,
-    this.infoMessage,
   });
 
   final bool loading;
   final String? error;
   final List<ProductView> products;
   final List<ProductView> filteredProducts;
-  final List<ProductView> popularProducts;
   final List<CartItem> cart;
   final List<CategoryModel> categories;
-  final List<CustomerModel> customers;
   final ProductFilter filter;
-  final int? selectedCustomerId;
-  final String? customerName;
-  final PaymentMethod paymentMethod;
-  final double orderDiscount;
-  final bool taxEnabled;
-  final double taxRate;
-  final double paid;
   final SaleCheckoutResult? lastResult;
-  final String? infoMessage;
 
-  double get subtotal {
-    final totals = cart
-        .map((item) => MoneyCalculator.lineTotal(
-              unitPrice: item.price,
-              qty: item.qty,
-              itemDiscount: item.discount,
-            ))
-        .toList();
-    return MoneyCalculator.subtotal(totals);
-  }
-
-  double get taxableSubtotal {
-    final totals = cart
-        .where((item) => item.taxable)
-        .map((item) => MoneyCalculator.lineTotal(
-              unitPrice: item.price,
-              qty: item.qty,
-              itemDiscount: item.discount,
-            ))
-        .toList();
-    return MoneyCalculator.subtotal(totals);
-  }
-
-  double get tax => MoneyCalculator.tax(
-        taxableAmount: taxableSubtotal,
-        taxEnabled: false, // Pas de TVA en version 1 (#12).
-        taxRate: taxRate,
+  int get total => MoneyCalculator.total(
+        cart.map((item) => MoneyCalculator.lineTotal(unitPrice: item.price, qty: item.qty)),
       );
-
-  double get total =>
-      MoneyCalculator.orderTotal(subtotal: subtotal, orderDiscount: orderDiscount, tax: tax);
-
-  double get change => MoneyCalculator.round2(max(0, paid - total));
 
   PosState copyWith({
     bool? loading,
@@ -90,111 +40,52 @@ class PosState extends Equatable {
     bool clearError = false,
     List<ProductView>? products,
     List<ProductView>? filteredProducts,
-    List<ProductView>? popularProducts,
     List<CartItem>? cart,
     List<CategoryModel>? categories,
-    List<CustomerModel>? customers,
     ProductFilter? filter,
-    int? selectedCustomerId,
-    bool clearCustomer = false,
-    String? customerName,
-    bool clearCustomerName = false,
-    PaymentMethod? paymentMethod,
-    double? orderDiscount,
-    bool? taxEnabled,
-    double? taxRate,
-    double? paid,
     SaleCheckoutResult? lastResult,
     bool clearLastResult = false,
-    String? infoMessage,
-    bool clearInfoMessage = false,
   }) {
     return PosState(
       loading: loading ?? this.loading,
       error: clearError ? null : error ?? this.error,
       products: products ?? this.products,
       filteredProducts: filteredProducts ?? this.filteredProducts,
-      popularProducts: popularProducts ?? this.popularProducts,
       cart: cart ?? this.cart,
       categories: categories ?? this.categories,
-      customers: customers ?? this.customers,
       filter: filter ?? this.filter,
-      selectedCustomerId: clearCustomer ? null : selectedCustomerId ?? this.selectedCustomerId,
-      customerName: clearCustomerName ? null : customerName ?? this.customerName,
-      paymentMethod: paymentMethod ?? this.paymentMethod,
-      orderDiscount: orderDiscount ?? this.orderDiscount,
-      taxEnabled: taxEnabled ?? this.taxEnabled,
-      taxRate: taxRate ?? this.taxRate,
-      paid: paid ?? this.paid,
       lastResult: clearLastResult ? null : lastResult ?? this.lastResult,
-      infoMessage: clearInfoMessage ? null : infoMessage ?? this.infoMessage,
     );
   }
 
   @override
-  List<Object?> get props => [
-        loading,
-        error,
-        products,
-        filteredProducts,
-        popularProducts,
-        cart,
-        categories,
-        customers,
-        filter,
-        selectedCustomerId,
-        customerName,
-        paymentMethod,
-        orderDiscount,
-        taxEnabled,
-        taxRate,
-        paid,
-        lastResult,
-        infoMessage,
-      ];
+  List<Object?> get props =>
+      [loading, error, products, filteredProducts, cart, categories, filter, lastResult];
 }
 
 class PosCubit extends Cubit<PosState> {
   PosCubit({
     required ProductRepository productRepository,
     required SalesRepository salesRepository,
-    required SettingsRepository settingsRepository,
-    required PartyRepository partyRepository,
-    String? Function()? currentUserName,
-  })  : _currentUserName = currentUserName,
-        _productRepository = productRepository,
+  })  : _productRepository = productRepository,
         _salesRepository = salesRepository,
-        _settingsRepository = settingsRepository,
-        _partyRepository = partyRepository,
         super(const PosState());
 
-  final String? Function()? _currentUserName;
   final ProductRepository _productRepository;
   final SalesRepository _salesRepository;
-  final SettingsRepository _settingsRepository;
-  final PartyRepository _partyRepository;
 
   Future<void> load() async {
     emit(state.copyWith(loading: true, clearError: true));
     try {
-      final settings = await _settingsRepository.getSettings();
       final categories = await _productRepository.getCategories();
       final products = await _productRepository.getProducts();
-      final popular = await _productRepository.getPopularProducts();
-      final customers = await _partyRepository.getCustomers();
 
       emit(
         state.copyWith(
           loading: false,
           categories: categories,
           products: products,
-          filteredProducts: products,
-          popularProducts: popular,
-          customers: customers,
-          taxEnabled: settings.taxEnabled,
-          taxRate: settings.taxRate,
-          paid: state.total,
-          selectedCustomerId: customers.isNotEmpty ? customers.first.id : null,
+          filteredProducts: _filtrer(products, state.filter),
         ),
       );
     } on AppException catch (e) {
@@ -211,124 +102,58 @@ class PosCubit extends Cubit<PosState> {
       lowStockOnly: lowStockOnly,
       clearCategory: categoryId == -1,
     );
-    final searchLower = filter.search.trim().toLowerCase();
-    final filtered = state.products.where((p) {
-      final matchSearch = searchLower.isEmpty ||
-          p.name.toLowerCase().contains(searchLower) ||
-          p.sku.toLowerCase().contains(searchLower) ||
-          (p.barcode?.contains(searchLower) ?? false);
+    emit(state.copyWith(filter: filter, filteredProducts: _filtrer(state.products, filter)));
+  }
+
+  static List<ProductView> _filtrer(List<ProductView> products, ProductFilter filter) {
+    final search = filter.search.trim().toLowerCase();
+    return products.where((p) {
+      final matchSearch = search.isEmpty || p.name.toLowerCase().contains(search);
       final matchCategory = filter.categoryId == null || p.categoryId == filter.categoryId;
       final matchLow = !filter.lowStockOnly || p.isLowStock;
       return matchSearch && matchCategory && matchLow;
     }).toList();
-
-    emit(state.copyWith(filter: filter, filteredProducts: filtered));
   }
 
   void addProductToCart(ProductView product) {
-    final existingIndex =
-        state.cart.indexWhere((item) => item.productId == product.id && !item.isFree);
+    final index = state.cart.indexWhere((item) => item.productId == product.id);
     final updated = [...state.cart];
 
-    if (existingIndex == -1) {
+    if (index == -1) {
       updated.add(
-        CartItem(
-          productId: product.id,
-          name: product.name,
-          sku: product.sku,
-          barcode: product.barcode,
-          cost: product.cost,
-          price: product.price,
-          qty: 1,
-          taxable: product.taxable,
-        ),
+        CartItem(productId: product.id, name: product.name, price: product.price, qty: 1),
       );
     } else {
-      final item = updated[existingIndex];
-      updated[existingIndex] = item.copyWith(qty: item.qty + 1);
+      updated[index] = updated[index].copyWith(qty: updated[index].qty + 1);
     }
 
-    emit(state.copyWith(cart: updated, paid: state.total, clearError: true, clearLastResult: true));
+    emit(state.copyWith(cart: updated, clearError: true, clearLastResult: true));
   }
 
-  /// "F": adds one unit of the product as free goods, on its own line right
-  /// under the paid line. Its quantity is then changed with + and -.
-  void addFreeUnit(int productId) {
-    final updated = [...state.cart];
-    final paidIndex = updated.indexWhere((item) => item.productId == productId && !item.isFree);
-    final freeIndex = updated.indexWhere((item) => item.productId == productId && item.isFree);
-    if (freeIndex != -1) {
-      updated[freeIndex] = updated[freeIndex].copyWith(qty: updated[freeIndex].qty + 1);
-    } else if (paidIndex != -1) {
-      final base = updated[paidIndex];
-      updated.insert(
-        paidIndex + 1,
-        CartItem(
-          productId: base.productId,
-          name: base.name,
-          sku: base.sku,
-          barcode: base.barcode,
-          cost: base.cost,
-          price: 0,
-          qty: 1,
-          isFree: true,
-        ),
-      );
-    } else {
+  void updateItemQty(int productId, int qty) {
+    if (qty <= 0) {
+      removeFromCart(productId);
       return;
     }
-    emit(state.copyWith(cart: updated, paid: state.total, clearError: true, clearLastResult: true));
+    emit(state.copyWith(cart: _remplacer(productId, (item) => item.copyWith(qty: qty))));
   }
 
-  void updateItemQty(int productId, int qty, {bool free = false}) {
-    final updated = [...state.cart];
-    final index = updated.indexWhere((item) => item.productId == productId && item.isFree == free);
-    if (index == -1) return;
-
-    if (qty <= 0) {
-      updated.removeAt(index);
-    } else {
-      updated[index] = updated[index].copyWith(qty: qty);
-    }
-    emit(state.copyWith(cart: updated, paid: state.total));
+  void removeFromCart(int productId) {
+    emit(
+      state.copyWith(cart: state.cart.where((item) => item.productId != productId).toList()),
+    );
   }
 
-  void removeFromCart(int productId, {bool free = false}) {
-    final updated =
-        state.cart.where((item) => !(item.productId == productId && item.isFree == free)).toList();
-    emit(state.copyWith(cart: updated, paid: state.total));
+  void setItemPrice(int productId, int price) {
+    emit(
+      state.copyWith(cart: _remplacer(productId, (item) => item.copyWith(price: max(0, price)))),
+    );
   }
 
-  void setItemDiscount(int productId, double discount) {
-    final updated = [...state.cart];
-    final index = updated.indexWhere((item) => item.productId == productId && !item.isFree);
-    if (index == -1) return;
-    final item = updated[index];
-    updated[index] = item.copyWith(discount: max(0, discount));
-    emit(state.copyWith(cart: updated));
-  }
+  List<CartItem> _remplacer(int productId, CartItem Function(CartItem) change) =>
+      [for (final item in state.cart) item.productId == productId ? change(item) : item];
 
-  void setItemPrice(int productId, double price) {
-    final updated = [...state.cart];
-    final index = updated.indexWhere((item) => item.productId == productId && !item.isFree);
-    if (index == -1) return;
-    final item = updated[index];
-    updated[index] = item.copyWith(price: max(0, price));
-    emit(state.copyWith(cart: updated));
-  }
-
-  void setOrderDiscount(double value) => emit(state.copyWith(orderDiscount: max(0, value)));
-
-  void setPaymentMethod(PaymentMethod method) => emit(state.copyWith(paymentMethod: method));
-
-  void setPaid(double value) => emit(state.copyWith(paid: max(0, value)));
-
-  void selectCustomer(int? id) => emit(state.copyWith(selectedCustomerId: id, clearCustomer: id == null));
-
-  void setCustomerName(String value) =>
-      emit(state.copyWith(customerName: value, clearCustomerName: value.trim().isEmpty));
-
-  Future<void> checkout() async {
+  Future<void> checkout({required int paid, String? customerName}) async {
     if (state.cart.isEmpty) {
       emit(state.copyWith(error: 'Le panier est vide'));
       return;
@@ -337,31 +162,9 @@ class PosCubit extends Cubit<PosState> {
 
     try {
       final result = await _salesRepository.checkout(
-        SaleCheckoutInput(
-          items: state.cart,
-          orderDiscount: state.orderDiscount,
-          taxEnabled: state.taxEnabled,
-          taxRate: state.taxRate,
-          paid: state.paid,
-          paymentMethod: state.paymentMethod,
-          customerId: state.selectedCustomerId,
-          customerName: state.customerName,
-          cashierName: _currentUserName?.call(),
-        ),
+        SaleCheckoutInput(items: state.cart, paid: paid, customerName: customerName),
       );
-
-      emit(
-        state.copyWith(
-          loading: false,
-          lastResult: result,
-          cart: const [],
-          orderDiscount: 0,
-          paid: 0,
-          clearCustomerName: true,
-          infoMessage: 'Vente enregistrée : ${result.invoiceNo}',
-        ),
-      );
-
+      emit(state.copyWith(loading: false, lastResult: result, cart: const []));
       await load();
     } on AppException catch (e) {
       emit(state.copyWith(loading: false, error: e.message));
@@ -371,15 +174,6 @@ class PosCubit extends Cubit<PosState> {
   }
 
   void newSale() {
-    emit(
-      state.copyWith(
-        cart: const [],
-        orderDiscount: 0,
-        paid: 0,
-        clearLastResult: true,
-        clearError: true,
-        clearInfoMessage: true,
-      ),
-    );
+    emit(state.copyWith(cart: const [], clearLastResult: true, clearError: true));
   }
 }

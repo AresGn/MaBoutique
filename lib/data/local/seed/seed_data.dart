@@ -21,7 +21,6 @@ class SeedData {
             id: const Value(1),
             storeName: const Value('Ma Boutique'),
             currency: const Value('FCFA'),
-            taxEnabled: const Value(false),
             language: const Value('fr'),
             allowNegativeStock: const Value(false),
           ),

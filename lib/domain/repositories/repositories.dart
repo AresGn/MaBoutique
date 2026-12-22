@@ -4,80 +4,15 @@ import '../entities/app_entities.dart';
 class SaleCheckoutResult {
   const SaleCheckoutResult({
     required this.saleId,
-    required this.invoiceNo,
     required this.total,
-    required this.paid,
     required this.change,
+    required this.resteDu,
   });
 
   final int saleId;
-  final String invoiceNo;
-  final double total;
-  final double paid;
-  final double change;
-}
-
-class ReturnResult {
-  const ReturnResult({required this.returnSaleId, required this.invoiceNo});
-
-  final int returnSaleId;
-  final String invoiceNo;
-}
-
-class SalesReportRow {
-  const SalesReportRow({
-    required this.invoiceNo,
-    required this.date,
-    required this.total,
-    required this.paymentMethod,
-    required this.status,
-  });
-
-  final String invoiceNo;
-  final DateTime date;
-  final double total;
-  final String paymentMethod;
-  final String status;
-}
-
-/// Sales/cost/profit for a period. Only completed (non-returned) invoices
-/// count; amounts are in FCFA.
-class PeriodSummary {
-  const PeriodSummary({
-    required this.invoiceCount,
-    required this.totalSales,
-    required this.totalCost,
-    required this.returnCount,
-    required this.totalReturns,
-  });
-
-  final int invoiceCount;
-  final double totalSales;
-  final double totalCost;
-  final int returnCount;
-  final double totalReturns;
-
-  double get totalProfit => totalSales - totalCost;
-}
-
-class InventoryReportRow {
-  const InventoryReportRow({
-    required this.name,
-    required this.sku,
-    required this.category,
-    required this.stock,
-    required this.cost,
-    required this.price,
-    required this.lowStock,
-  });
-
-  final String name;
-  final String sku;
-  final String category;
-  final int stock;
-  final double cost;
-  final double price;
-  final bool lowStock;
+  final int total;
+  final int change;
+  final int resteDu;
 }
 
 abstract class SettingsRepository {
@@ -89,25 +24,20 @@ abstract class SettingsRepository {
 abstract class ProductRepository {
   Future<List<ProductView>> getProducts({ProductFilter filter = const ProductFilter()});
 
-  Future<List<ProductView>> getPopularProducts();
-
   Future<ProductView?> getProduct(int id);
 
   Future<int> upsertProduct(ProductUpsertInput input);
 
-  Future<void> deleteProduct(int id);
+  /// Retire le produit des listes sans perdre son historique.
+  Future<void> archiveProduct(int id);
 
   Future<List<CategoryModel>> getCategories();
 
   Future<int> addCategory(String name);
 
-  Future<void> updateCategory(CategoryModel category);
-
   Future<void> deleteCategory(int id);
 
   Future<void> addStockMovement(StockMovementInput input);
-
-  Future<List<ProductView>> getLowStockProducts();
 }
 
 abstract class SalesRepository {
@@ -117,13 +47,7 @@ abstract class SalesRepository {
 
   Future<SaleDetailView?> getInvoiceDetail(int saleId);
 
-  Future<ReturnResult> returnItems({
-    required int saleId,
-    required List<ReturnItemInput> items,
-  });
-
-  /// Voids a sale that has no returns: stock is restored and the invoice is
-  /// excluded from every report.
+  /// Annule une vente : le stock revient et elle ne compte plus dans le point.
   Future<void> cancelSale(int saleId);
 }
 
@@ -133,26 +57,8 @@ abstract class ReportsRepository {
   Future<List<SalesByProductMetric>> salesByProduct({DateTime? from, DateTime? to});
 
   Future<List<ProductView>> lowStockProducts();
-
-  Future<List<SalesReportRow>> salesReportRows({DateTime? from, DateTime? to});
-
-  Future<List<InventoryReportRow>> inventoryReportRows();
-
-  Future<PeriodSummary> periodSummary({DateTime? from, DateTime? to});
-
-  Future<List<FreeGoodsRow>> freeGoods({DateTime? from, DateTime? to});
 }
 
 abstract class PartyRepository {
   Future<List<CustomerModel>> getCustomers();
-
-  Future<int> upsertCustomer({
-    int? id,
-    required String name,
-    String? phone,
-    String? notes,
-    double balance = 0,
-  });
-
-  Future<void> deleteCustomer(int id);
 }

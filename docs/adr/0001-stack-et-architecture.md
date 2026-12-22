@@ -80,11 +80,21 @@ Mini-POS écrit un champ `stock` / `price` sur `products`. Ici, ces champs s’i
 
 1. ✅ Code de Mini-POS importé (commit amont `03a92e0`, licence dans `LICENSE-MINI-POS`).
 2. ✅ Code importé nettoyé (E0-S1, #12) : licence, code-barres, PDF/ESC-POS/CSV/Excel, impression Bluetooth, synchronisation LAN/fichier, comptes et rôles, arabe, plateformes autres qu'Android.
-3. Adapter le schéma Drift, puis le premier slice vertical : **accueil tactile + catalogue photos**.
+3. ✅ Schéma Drift du PRD (E0-S4, #13). Ensuite, le premier slice vertical : **accueil tactile + catalogue photos**.
 
 ## Précisions apportées par E0-S1
 
 - **Base non chiffrée.** Mini-POS chiffrait la base avec SQLCipher, avec une clé gardée dans le Keystore et une copie protégée par les mots de passe administrateur. Sans comptes, une clé perdue (téléphone réinitialisé) rendrait les données irrécupérables. On passe à SQLite simple (`sqlite3_flutter_libs`). La sauvegarde reste protégée par mot de passe ; les crédits par le PIN facultatif (E5-S6).
-- **Schéma provisoire.** Les tables de Mini-POS encore utiles (produits, catégories, mouvements, clients, ventes) sont gardées telles quelles, avec leurs montants `real` et leur stock modifiable, pour que l'application compile et fonctionne. Seules les tables des fonctions retirées sont supprimées, et le schéma repart à la version 1. E0-S4 remplace ce schéma par celui du PRD (entiers FCFA, événements).
+- **Schéma provisoire.** Les tables de Mini-POS encore utiles (produits, catégories, mouvements, clients, ventes) sont gardées telles quelles, avec leurs montants `real` et leur stock modifiable, pour que l'application compile et fonctionne. Seules les tables des fonctions retirées sont supprimées, et le schéma repart à la version 1. E0-S4 remplace ce schéma par celui du PRD (entiers FCFA, événements) : voir ci-dessous.
 - **Textes en français seulement**, réglages par défaut : « Ma Boutique », FCFA, `fr`.
 - **Identifiant Android** : `com.maboutique.app`.
+
+## Précisions apportées par E0-S4
+
+- **Schéma 2** : les 11 tables du PRD, dans `lib/data/local/db/tables.dart`, plus `app_settings` (réglages). Le stock, le prix actuel, le reste dû et le total d'une vente se calculent dans `calculs_derives.dart`, sans colonne ni cache.
+- **Ajout seul garanti par la base** : des déclencheurs SQLite refusent toute modification ou suppression sur `prix`, `mouvement_stock` et `paiement`. On corrige en ajoutant une ligne : nouveau prix, écart d'inventaire, ou paiement négatif qui désigne le paiement annulé.
+- **Ordre des événements** : le prix actuel est la dernière ligne ajoutée, pas la plus récente par sa date, car l'horloge du téléphone peut reculer.
+- **Crédit** : lié à une vente, son montant dû est le total de la vente ; sans vente, il porte son propre montant. Une vente annulée ne laisse aucun reste dû.
+- **Produit archivé, jamais supprimé**, pour garder son historique.
+- **Écrans de Mini-POS** : remises, articles offerts, retours partiels, moyens de paiement, bénéfices, référence et notes sont retirés, faute de place dans le schéma du PRD. L'annulation d'une vente entière reste.
+- **Installations d'essai (schéma 1)** : les réglages sont gardés ; les anciennes tables restent dans le fichier mais ne sont pas reprises.
