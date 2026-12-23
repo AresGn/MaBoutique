@@ -381,6 +381,7 @@ class LocalSalesRepository implements SalesRepository {
   /// Toutes les ventes, de la plus récente à la plus ancienne.
   Future<List<SaleSummary>> _ventes() async {
     final totaux = await _calculs.totauxVentes();
+    final restes = await _calculs.restesDusVentes();
     final rows = await (_db.select(_db.ventes).join([
       leftOuterJoin(_db.credits, _db.credits.venteId.equalsExp(_db.ventes.id)),
       leftOuterJoin(_db.clients, _db.clients.id.equalsExp(_db.credits.clientId)),
@@ -398,6 +399,7 @@ class LocalSalesRepository implements SalesRepository {
               ? SaleStatus.completed
               : SaleStatus.cancelled,
           customerName: row.readTableOrNull(_db.clients)?.nom,
+          resteDu: restes[row.readTable(_db.ventes).id] ?? 0,
         ),
     ];
   }

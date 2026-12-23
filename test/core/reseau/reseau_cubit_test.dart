@@ -56,4 +56,21 @@ void main() {
     await pumpEventQueue();
     expect(cubit.state, isTrue);
   });
+
+  test('une ancienne vérification ne remplace pas la plus récente', () async {
+    final demandes = <Completer<List<ConnectivityResult>>>[];
+    final cubit = creer(() => (demandes..add(Completer())).last.future);
+    cubit.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    demandes[0].complete([ConnectivityResult.wifi]);
+    await pumpEventQueue();
+    demandes[1].complete([ConnectivityResult.none]);
+    await pumpEventQueue();
+    expect(cubit.state, isFalse);
+  });
+
+  test('une liaison satellite compte comme un réseau', () async {
+    final cubit = creer(() async => [ConnectivityResult.satellite]);
+    await pumpEventQueue();
+    expect(cubit.state, isTrue);
+  });
 }

@@ -414,15 +414,15 @@ class _InvoiceHistoryCard extends StatelessWidget {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   title: Text(invoice.label),
-                  subtitle: Text(AppFormatters.shortDate(invoice.createdAt)),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(AppFormatters.money(invoice.total, currency: currency)),
-                      const SizedBox(width: AppSpacing.sm),
-                      invoiceStatusChip(invoice.status),
+                      Text(AppFormatters.shortDate(invoice.createdAt)),
+                      const SizedBox(height: 4),
+                      invoiceStatusChip(invoice),
                     ],
                   ),
+                  trailing: Text(AppFormatters.money(invoice.total, currency: currency)),
                   onTap: () => context.push('/reports/invoice/${invoice.id}'),
                 ),
               ),

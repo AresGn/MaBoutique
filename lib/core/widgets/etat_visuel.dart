@@ -19,17 +19,21 @@ enum EtatVisuel {
 
 /// Pastille verte ou rouge avec sa forme.
 class EtatChip extends StatelessWidget {
-  const EtatChip({super.key, required this.etat, required this.label});
+  const EtatChip({super.key, required this.etat, required this.label}) : lu = null;
 
   const EtatChip.stock({super.key, required bool bas, required this.label})
-      : etat = bas ? EtatVisuel.alerte : EtatVisuel.bon;
+      : etat = bas ? EtatVisuel.alerte : EtatVisuel.bon,
+        lu = bas ? 'Stock bas : $label' : 'Stock : $label';
 
   final EtatVisuel etat;
   final String label;
 
+  /// Ce que dit le lecteur d'écran quand le texte affiché ne suffit pas.
+  final String? lu;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final pastille = Container(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
       decoration: BoxDecoration(
         color: etat.couleur.withValues(alpha: .12),
@@ -40,13 +44,17 @@ class EtatChip extends StatelessWidget {
         children: [
           Icon(etat.forme, color: etat.couleur, size: 20),
           const SizedBox(width: AppSpacing.xs),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(color: etat.couleur),
+          Flexible(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(color: etat.couleur),
+            ),
           ),
         ],
       ),
     );
+    if (lu == null) return pastille;
+    return Semantics(label: lu, excludeSemantics: true, child: pastille);
   }
 }
 

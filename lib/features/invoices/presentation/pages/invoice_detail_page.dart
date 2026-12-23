@@ -103,7 +103,7 @@ class _InvoiceDetailView extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
-                  invoiceStatusChip(sale.status),
+                  invoiceStatusChip(sale),
                 ],
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -178,11 +178,12 @@ class _InvoiceDetailView extends StatelessWidget {
                         bold: true,
                       ),
                       if (detail.resteDu > 0)
-                        _totalLine(
-                          context,
-                          'Reste dû',
-                          AppFormatters.money(detail.resteDu, currency: settings.currency),
-                          bold: true,
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: EtatChip(
+                            etat: EtatVisuel.alerte,
+                            label: 'Reste dû : ${AppFormatters.money(detail.resteDu, currency: settings.currency)}',
+                          ),
                         ),
                       _totalLine(context, l10n.tr('itemCount'), '$itemCount'),
                     ],

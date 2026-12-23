@@ -169,25 +169,21 @@ class _InvoicesPageState extends State<InvoicesPage> {
                                 return ListTile(
                                   contentPadding: EdgeInsets.zero,
                                   title: Text(invoice.label),
-                                  subtitle: Text(
-                                    name.isEmpty
-                                        ? AppFormatters.shortDate(invoice.createdAt)
-                                        : '${AppFormatters.shortDate(invoice.createdAt)} • $name',
-                                  ),
-                                  trailing: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                  subtitle: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        AppFormatters.money(
-                                          invoice.total,
-                                          currency: settings.currency,
-                                        ),
-                                        style: Theme.of(context).textTheme.titleSmall,
+                                        name.isEmpty
+                                            ? AppFormatters.shortDate(invoice.createdAt)
+                                            : '${AppFormatters.shortDate(invoice.createdAt)} • $name',
                                       ),
                                       const SizedBox(height: 4),
-                                      invoiceStatusChip(invoice.status),
+                                      invoiceStatusChip(invoice),
                                     ],
+                                  ),
+                                  trailing: Text(
+                                    AppFormatters.money(invoice.total, currency: settings.currency),
+                                    style: Theme.of(context).textTheme.titleSmall,
                                   ),
                                   onTap: () async {
                                     await context.push('/invoices/invoice/${invoice.id}');
