@@ -18,14 +18,16 @@ class ReseauCubit extends Cubit<bool> with WidgetsBindingObserver {
         super(false) {
     WidgetsBinding.instance.addObserver(this);
     _abonnement = (changements ?? Connectivity().onConnectivityChanged).listen(
-      _appliquer,
-      onError: (Object _) => _appliquer(const []),
+      _recevoir,
+      onError: (Object _) => _recevoir(const []),
     );
     actualiser();
   }
 
   final Future<List<ConnectivityResult>> Function() _verifier;
   late final StreamSubscription<List<ConnectivityResult>> _abonnement;
+
+  /// Numéro de la dernière information demandée ou reçue.
   int _version = 0;
 
   static const _avecReseau = {
@@ -33,24 +35,29 @@ class ReseauCubit extends Cubit<bool> with WidgetsBindingObserver {
     ConnectivityResult.wifi,
     ConnectivityResult.ethernet,
     ConnectivityResult.vpn,
+    ConnectivityResult.satellite,
     ConnectivityResult.other,
   };
 
   Future<void> actualiser() async {
-    final version = _version;
+    final version = ++_version;
     List<ConnectivityResult> resultats;
     try {
       resultats = await _verifier();
     } catch (_) {
       resultats = const [];
     }
-    // Un changement reçu pendant la vérification est plus récent qu'elle.
+    // Un changement ou une vérification plus récente l'emporte.
     if (version == _version) _appliquer(resultats);
+  }
+
+  void _recevoir(List<ConnectivityResult> resultats) {
+    _version++;
+    _appliquer(resultats);
   }
 
   void _appliquer(List<ConnectivityResult> resultats) {
     if (isClosed) return;
-    _version++;
     emit(resultats.any(_avecReseau.contains));
   }
 

@@ -182,6 +182,7 @@ class SaleSummary extends Equatable {
     required this.total,
     required this.status,
     this.customerName,
+    this.resteDu = 0,
   });
 
   final int id;
@@ -190,10 +191,13 @@ class SaleSummary extends Equatable {
   final SaleStatus status;
   final String? customerName;
 
+  /// Ce que la cliente doit encore sur cette vente, calculé.
+  final int resteDu;
+
   String get label => 'Vente $id';
 
   @override
-  List<Object?> get props => [id, createdAt, total, status, customerName];
+  List<Object?> get props => [id, createdAt, total, status, customerName, resteDu];
 }
 
 class CartItem extends Equatable {

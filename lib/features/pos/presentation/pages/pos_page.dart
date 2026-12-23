@@ -307,7 +307,6 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                               currency: widget.currency,
                             ),
                             icon: Icons.currency_exchange,
-                            color: AppColors.vert,
                           ),
                         ),
                       ],
@@ -410,11 +409,16 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          state.lastResult!.resteDu > 0
-                              ? 'Vente enregistrée. Reste dû : ${AppFormatters.money(state.lastResult!.resteDu, currency: widget.currency)}'
-                              : 'Vente enregistrée',
+                          'Vente enregistrée',
                           style: TextStyle(color: Theme.of(context).colorScheme.primary),
                         ),
+                        if (state.lastResult!.resteDu > 0) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          EtatChip(
+                            etat: EtatVisuel.alerte,
+                            label: 'Reste dû : ${AppFormatters.money(state.lastResult!.resteDu, currency: widget.currency)}',
+                          ),
+                        ],
                         const SizedBox(height: AppSpacing.xs),
                         Wrap(
                           spacing: AppSpacing.xs,

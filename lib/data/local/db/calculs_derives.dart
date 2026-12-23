@@ -67,6 +67,12 @@ FROM credit c LEFT JOIN vente v ON v.id = c.vente_id''';
       ) ??
       0;
 
+  /// Reste dû des ventes à crédit. Les ventes payées tout de suite sont absentes.
+  Future<Map<int, int>> restesDusVentes() => _parId(
+        'SELECT vente_id AS id, reste AS valeur FROM ($_resteParCredit) '
+        'WHERE vente_id IS NOT NULL',
+      );
+
   Future<Map<int, int>> resteDuParClient() => _parId(
         'SELECT client_id AS id, SUM(reste) AS valeur FROM ($_resteParCredit) GROUP BY client_id',
       );

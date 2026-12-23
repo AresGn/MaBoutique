@@ -620,16 +620,15 @@ class _ProductListTile extends StatelessWidget {
     return Card(
       child: ListTile(
         title: Text(product.name),
-        subtitle: Text(product.categoryName ?? '-'),
-        trailing: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          mainAxisAlignment: MainAxisAlignment.center,
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(AppFormatters.money(product.price, currency: currency)),
+            Text(product.categoryName ?? '-'),
             const SizedBox(height: 4),
             EtatChip.stock(bas: product.isLowStock, label: '${product.stockQty}'),
           ],
         ),
+        trailing: Text(AppFormatters.money(product.price, currency: currency)),
         onTap: onEdit,
         onLongPress: onStockAction,
       ),
