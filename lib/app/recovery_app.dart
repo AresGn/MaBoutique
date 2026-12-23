@@ -62,7 +62,7 @@ class _RecoveryAppState extends State<RecoveryApp> {
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
-              const Icon(Icons.error_outline, size: 96, color: Colors.red),
+              const Icon(Icons.error_outline, size: 96, color: AppColors.rouge),
               const SizedBox(height: AppSpacing.lg),
               const Text(
                 'L’application ne peut pas s’ouvrir.',

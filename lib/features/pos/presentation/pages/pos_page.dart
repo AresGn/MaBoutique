@@ -11,6 +11,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/money_calculator.dart';
 import '../../../../core/widgets/buttons.dart';
 import '../../../../core/widgets/cards.dart';
+import '../../../../core/widgets/etat_visuel.dart';
 import '../../../../core/widgets/fields.dart';
 import '../../../../core/widgets/states.dart';
 import '../cubit/pos_cubit.dart';
@@ -306,7 +307,7 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                               currency: widget.currency,
                             ),
                             icon: Icons.currency_exchange,
-                            color: Colors.green,
+                            color: AppColors.vert,
                           ),
                         ),
                       ],
@@ -434,10 +435,7 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                   const SizedBox(height: AppSpacing.xs),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      state.error!,
-                      style: TextStyle(color: Theme.of(context).colorScheme.error),
-                    ),
+                    child: ErreurTexte(state.error!),
                   ),
                 ],
               ],

@@ -7,7 +7,7 @@ import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/models/app_models.dart';
 import '../../../../core/state/app_cubit.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../core/widgets/cards.dart';
+import '../../../../core/widgets/etat_visuel.dart';
 import '../../../../core/widgets/states.dart';
 import '../cubit/invoice_detail_cubit.dart';
 import '../invoice_status.dart';
@@ -103,10 +103,7 @@ class _InvoiceDetailView extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
-                  StatusChip(
-                    label: invoiceStatusLabel(sale.status),
-                    color: invoiceStatusColor(sale.status),
-                  ),
+                  invoiceStatusChip(sale.status),
                 ],
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -229,10 +226,7 @@ class _InvoiceDetailView extends StatelessWidget {
               ],
               if (state.error != null) ...[
                 const SizedBox(height: AppSpacing.sm),
-                Text(
-                  state.error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
+                ErreurTexte(state.error!),
               ],
             ],
           ),

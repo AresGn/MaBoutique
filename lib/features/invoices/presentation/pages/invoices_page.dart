@@ -8,7 +8,6 @@ import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/models/app_models.dart';
 import '../../../../core/state/app_cubit.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../core/widgets/cards.dart';
 import '../../../../core/widgets/states.dart';
 import '../../../../domain/repositories/repositories.dart';
 import '../invoice_status.dart';
@@ -187,10 +186,7 @@ class _InvoicesPageState extends State<InvoicesPage> {
                                         style: Theme.of(context).textTheme.titleSmall,
                                       ),
                                       const SizedBox(height: 4),
-                                      StatusChip(
-                                        label: invoiceStatusLabel(invoice.status),
-                                        color: invoiceStatusColor(invoice.status),
-                                      ),
+                                      invoiceStatusChip(invoice.status),
                                     ],
                                   ),
                                   onTap: () async {

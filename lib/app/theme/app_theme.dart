@@ -9,6 +9,21 @@ class AppSpacing {
   static const double xxl = 32;
 }
 
+/// Le vert et le rouge ont un sens (PRD §2) : ne pas les employer pour décorer,
+/// et passer par `EtatVisuel`, qui leur ajoute une forme.
+class AppColors {
+  static const Color vert = Color(0xFF1B7F3B);
+  static const Color rouge = Color(0xFFC62828);
+
+  /// Couleur neutre de l'interface.
+  static const Color bleu = Color(0xFF1F4E8C);
+
+  static const Color fondVendre = Color(0xFFFFE3A3);
+  static const Color fondProduits = Color(0xFFCFE4FF);
+  static const Color fondCredits = Color(0xFFE6D8F7);
+  static const Color fondPoint = Color(0xFFE3E6EA);
+}
+
 class AppRadii {
   static const BorderRadius sm = BorderRadius.all(Radius.circular(8));
   static const BorderRadius md = BorderRadius.all(Radius.circular(12));
@@ -19,8 +34,9 @@ class AppRadii {
 class AppTheme {
   static ThemeData light() {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF006B5E),
+      seedColor: AppColors.bleu,
       brightness: Brightness.light,
+      error: AppColors.rouge,
     );
 
     return ThemeData(

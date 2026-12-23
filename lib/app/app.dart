@@ -31,8 +31,11 @@ class _MaBoutiqueRootState extends State<MaBoutiqueRoot> {
   Widget build(BuildContext context) {
     return AppScope(
       dependencies: widget.dependencies,
-      child: BlocProvider.value(
-        value: widget.dependencies.appCubit,
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: widget.dependencies.appCubit),
+          BlocProvider.value(value: widget.dependencies.reseauCubit),
+        ],
         child: BlocBuilder<AppCubit, AppState>(
           builder: (context, state) {
             final locale = Locale(state.settings.language);

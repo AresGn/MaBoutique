@@ -98,3 +98,10 @@ Mini-POS écrit un champ `stock` / `price` sur `products`. Ici, ces champs s’i
 - **Produit archivé, jamais supprimé**, pour garder son historique.
 - **Écrans de Mini-POS** : remises, articles offerts, retours partiels, moyens de paiement, bénéfices, référence et notes sont retirés, faute de place dans le schéma du PRD. L'annulation d'une vente entière reste.
 - **Installations d'essai (schéma 1)** : les réglages sont gardés ; les anciennes tables restent dans le fichier mais ne sont pas reprises.
+
+## Précisions apportées par E0-S2
+
+- **Navigation** : la barre d'onglets de Mini-POS disparaît. Chaque écran est un enfant de l'accueil (`/`), donc le retour du téléphone y ramène. La barre du bas ne porte que la maison et le micro, toujours au centre.
+- **Vert et rouge réservés** à leur sens du PRD. On passe par `EtatVisuel`, qui associe couleur et forme ; la couleur neutre de l'interface devient le bleu, car l'ancienne tirait sur le vert.
+- **Images de l'accueil** : émojis du téléphone, sans fichier à embarquer. À remplacer par des dessins si les essais montrent qu'ils sont mal reconnus.
+- **Réseau** : `connectivity_plus` dit s'il y a un réseau, pas si internet répond. Un forfait épuisé laisse le micro actif ; l'échec se traite à l'appel Deepgram (E6-S1).

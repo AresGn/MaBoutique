@@ -8,6 +8,7 @@ import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/state/app_cubit.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/cards.dart';
+import '../../../../core/widgets/etat_visuel.dart';
 import '../../../../core/widgets/states.dart';
 import '../../../invoices/presentation/invoice_status.dart';
 import '../cubit/reports_cubit.dart';
@@ -161,10 +162,7 @@ class _ReportsView extends StatelessWidget {
                 _InvoiceHistoryCard(state: state, currency: currency),
                 if (state.error != null) ...[
                   const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    state.error!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
-                  ),
+                  ErreurTexte(state.error!),
                 ],
               ],
             ),
@@ -225,9 +223,11 @@ class _RangeCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
-            Row(
+            Text('${context.l10n.tr('range')}: $label'),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
               children: [
-                Expanded(child: Text('${context.l10n.tr('range')}: $label')),
                 OutlinedButton.icon(
                   onPressed: () async {
                     final now = DateTime.now();
@@ -250,7 +250,6 @@ class _RangeCard extends StatelessWidget {
                   icon: const Icon(Icons.date_range_outlined),
                   label: Text(context.l10n.tr('pick')),
                 ),
-                const SizedBox(width: AppSpacing.sm),
                 TextButton(
                   onPressed: () => context.read<ReportsCubit>().setRange(null, null),
                   child: Text(context.l10n.tr('reset')),
@@ -375,9 +374,9 @@ class _LowStockCard extends StatelessWidget {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   title: Text(product.name),
-                  trailing: StatusChip(
+                  trailing: EtatChip.stock(
+                    bas: true,
                     label: '${product.stockQty}/${product.lowStockThreshold}',
-                    color: Colors.red,
                   ),
                 ),
               ),
@@ -421,10 +420,7 @@ class _InvoiceHistoryCard extends StatelessWidget {
                     children: [
                       Text(AppFormatters.money(invoice.total, currency: currency)),
                       const SizedBox(width: AppSpacing.sm),
-                      StatusChip(
-                        label: invoiceStatusLabel(invoice.status),
-                        color: invoiceStatusColor(invoice.status),
-                      ),
+                      invoiceStatusChip(invoice.status),
                     ],
                   ),
                   onTap: () => context.push('/reports/invoice/${invoice.id}'),

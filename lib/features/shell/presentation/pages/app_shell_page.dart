@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/theme/app_theme.dart';
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/reseau/reseau_cubit.dart';
 
+/// Cadre commun : le micro reste au centre de la barre du bas sur tous les
+/// écrans, la maison ramène à l'accueil.
 class AppShellPage extends StatelessWidget {
   const AppShellPage({
     super.key,
@@ -15,49 +20,57 @@ class AppShellPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final tabs = <_Tab>[
-      _Tab('/pos', Icons.point_of_sale, l10n.tr('pos')),
-      _Tab('/invoices', Icons.receipt_long_outlined, l10n.tr('invoices')),
-      _Tab('/products', Icons.inventory_2_outlined, l10n.tr('products')),
-      _Tab('/reports', Icons.assessment_outlined, l10n.tr('reports')),
-      _Tab('/settings', Icons.settings_outlined, l10n.tr('settings')),
-    ];
-
-    var currentIndex = 0;
-    for (var i = 0; i < tabs.length; i++) {
-      if (currentPath.startsWith(tabs[i].path)) {
-        currentIndex = i;
-        break;
-      }
-    }
-
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(child: child),
-          ],
+      body: SafeArea(bottom: false, child: child),
+      bottomNavigationBar: Material(
+        color: Colors.white,
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 88,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (currentPath != '/')
+                  PositionedDirectional(
+                    start: AppSpacing.lg,
+                    child: IconButton.filledTonal(
+                      tooltip: context.l10n.tr('home'),
+                      iconSize: 36,
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      onPressed: () => context.go('/'),
+                      icon: const Icon(Icons.home),
+                    ),
+                  ),
+                const MicroButton(),
+              ],
+            ),
+          ),
         ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: currentIndex,
-        destinations: [
-          for (final tab in tabs) NavigationDestination(icon: Icon(tab.icon), label: tab.label),
-        ],
-        onDestinationSelected: (index) {
-          if (index == currentIndex) return;
-          context.go(tabs[index].path);
-        },
       ),
     );
   }
 }
 
-class _Tab {
-  const _Tab(this.path, this.icon, this.label);
+/// Micro central. Grisé et barré sans réseau : la forme change avec la couleur.
+class MicroButton extends StatelessWidget {
+  const MicroButton({super.key});
 
-  final String path;
-  final IconData icon;
-  final String label;
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final enLigne = context.watch<ReseauCubit>().state;
+    return IconButton.filled(
+      tooltip: l10n.tr(enLigne ? 'mic' : 'micOffline'),
+      iconSize: 44,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      // L'enregistrement de la commande vocale arrive avec E6-S1.
+      onPressed: enLigne
+          ? () => ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(l10n.tr('micSoon'))))
+          : null,
+      icon: Icon(enLigne ? Icons.mic : Icons.mic_off),
+    );
+  }
 }

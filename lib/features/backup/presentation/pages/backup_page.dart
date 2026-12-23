@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../data/backup/backup_service.dart';
+import '../../../../core/widgets/etat_visuel.dart';
 
 /// Sauvegarde protégée par mot de passe et restauration (E7-S2 la complétera
 /// avec les photos et les audios).
@@ -68,7 +69,7 @@ class _BackupPageState extends State<BackupPage> {
                     style: Theme.of(ctx).textTheme.bodySmall,
                   ),
                 ),
-              if (error != null) Text(error!, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+              if (error != null) ErreurTexte(error!),
             ],
           ),
           actions: [
@@ -205,12 +206,13 @@ class _BackupPageState extends State<BackupPage> {
           ],
           if (_message != null) ...[
             const SizedBox(height: AppSpacing.md),
-            Text(
-              _message!,
-              style: TextStyle(
-                color: _isError ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.primary,
+            if (_isError)
+              ErreurTexte(_message!)
+            else
+              Text(
+                _message!,
+                style: TextStyle(color: Theme.of(context).colorScheme.primary),
               ),
-            ),
           ],
           if (_restoreStaged) ...[
             const SizedBox(height: AppSpacing.md),

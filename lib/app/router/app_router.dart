@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import '../../debug/voice_bench/voice_bench_config.dart';
 import '../../debug/voice_bench/voice_bench_page.dart';
 import '../../features/backup/presentation/pages/backup_page.dart';
+import '../../features/credits/presentation/pages/credits_page.dart';
+import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/invoices/presentation/pages/invoice_detail_page.dart';
 import '../../features/invoices/presentation/pages/invoices_page.dart';
 import '../../features/pos/presentation/pages/pos_page.dart';
@@ -13,12 +15,12 @@ import '../../features/shell/presentation/pages/app_shell_page.dart';
 import '../app_dependencies.dart';
 
 /// Pas de connexion ni de rôles : l'application s'ouvre directement.
-/// L'accueil à gros boutons du PRD arrive avec E0-S2.
+/// Chaque écran est un enfant de l'accueil : le retour du téléphone y ramène.
 class AppRouter {
   AppRouter(this.dependencies)
       : router = GoRouter(
           navigatorKey: dependencies.rootNavigatorKey,
-          initialLocation: '/pos',
+          initialLocation: '/',
           routes: [
             ShellRoute(
               builder: (context, state, child) {
@@ -26,52 +28,62 @@ class AppRouter {
               },
               routes: [
                 GoRoute(
-                  path: '/pos',
-                  builder: (context, state) => const PosPage(),
-                ),
-                GoRoute(
-                  path: '/invoices',
-                  builder: (context, state) => const InvoicesPage(),
+                  path: '/',
+                  builder: (context, state) => const HomePage(),
                   routes: [
                     GoRoute(
-                      path: 'invoice/:id',
-                      builder: (context, state) {
-                        final id = int.tryParse(state.pathParameters['id'] ?? '');
-                        return InvoiceDetailPage(saleId: id ?? 0);
-                      },
+                      path: 'pos',
+                      builder: (context, state) => const PosPage(),
                     ),
-                  ],
-                ),
-                GoRoute(
-                  path: '/products',
-                  builder: (context, state) => const ProductsPage(),
-                ),
-                GoRoute(
-                  path: '/reports',
-                  builder: (context, state) => const ReportsPage(),
-                  routes: [
                     GoRoute(
-                      path: 'invoice/:id',
-                      builder: (context, state) {
-                        final id = int.tryParse(state.pathParameters['id'] ?? '');
-                        return InvoiceDetailPage(saleId: id ?? 0);
-                      },
+                      path: 'invoices',
+                      builder: (context, state) => const InvoicesPage(),
+                      routes: [
+                        GoRoute(
+                          path: 'invoice/:id',
+                          builder: (context, state) {
+                            final id = int.tryParse(state.pathParameters['id'] ?? '');
+                            return InvoiceDetailPage(saleId: id ?? 0);
+                          },
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                GoRoute(
-                  path: '/settings',
-                  builder: (context, state) => const SettingsPage(),
-                  routes: [
                     GoRoute(
-                      path: 'backup',
-                      builder: (context, state) => const BackupPage(),
+                      path: 'products',
+                      builder: (context, state) => const ProductsPage(),
                     ),
-                    if (voiceBenchEnabled)
-                      GoRoute(
-                        path: 'voice-bench',
-                        builder: (context, state) => const VoiceBenchPage(),
-                      ),
+                    GoRoute(
+                      path: 'credits',
+                      builder: (context, state) => const CreditsPage(),
+                    ),
+                    GoRoute(
+                      path: 'reports',
+                      builder: (context, state) => const ReportsPage(),
+                      routes: [
+                        GoRoute(
+                          path: 'invoice/:id',
+                          builder: (context, state) {
+                            final id = int.tryParse(state.pathParameters['id'] ?? '');
+                            return InvoiceDetailPage(saleId: id ?? 0);
+                          },
+                        ),
+                      ],
+                    ),
+                    GoRoute(
+                      path: 'settings',
+                      builder: (context, state) => const SettingsPage(),
+                      routes: [
+                        GoRoute(
+                          path: 'backup',
+                          builder: (context, state) => const BackupPage(),
+                        ),
+                        if (voiceBenchEnabled)
+                          GoRoute(
+                            path: 'voice-bench',
+                            builder: (context, state) => const VoiceBenchPage(),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ],
