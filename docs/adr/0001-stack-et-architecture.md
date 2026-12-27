@@ -111,3 +111,10 @@ Mini-POS écrit un champ `stock` / `price` sur `products`. Ici, ces champs s’i
 - **Confirmation** : un seul écran (`core/widgets/confirmation.dart`) pour tous les gestes qui enregistrent : vente, produit créé ou modifié, entrée et correction de stock, archivage, annulation de vente, et le bouton « retour » lui-même. Les réglages, les catégories, la période du point et la restauration, destinés au proche qui l'aide, gardent leurs écrans de Mini-POS.
 - **Bouton « retour »** : il annule la **dernière** action seulement, par l'événement inverse (vente annulée, mouvement de correction, nouveau prix égal à l'ancien). Aucune ligne de `prix`, `mouvement_stock` ou `paiement` n'est effacée. Une annulation de vente depuis l'historique ne s'annule pas, et vide le journal.
 - **Schéma 3** : table `derniere_action` (une ligne, hors PRD), écrite dans la même transaction que l'action, pour que « retour » survive à la fermeture de l'application.
+
+## Précisions apportées par E0-S6
+
+- **Haut-parleur** : dans la barre du bas, à gauche du micro, sur tous les écrans ; en haut à droite des feuilles de saisie. L'écran de secours, sans barre, l'a en haut à droite.
+- **Voix** : `flutter_tts`, voix française **installée et sans réseau** seulement. Sans elle, le bouton montre un haut-parleur barré.
+- **Texte lu** : chaque écran le déclare (`LectureEcran`) ; les montants et quantités sont écrits en toutes lettres par l'application, pas par le moteur vocal. Une liste est lue jusqu'à 30 éléments.
+- **Réglages** : la roue dentée passe de l'accueil au « Point du jour », pour garder l'accueil à six touches avec le haut-parleur.

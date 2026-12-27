@@ -154,7 +154,9 @@ class FrenchNumberParser {
 
       final unit = _units[token];
       if (unit != null) {
-        if (consumed && current >= 1 && current <= 16 && !lastWasTen) {
+        // « dix-sept », « dix-huit », « dix-neuf » : un seul nombre.
+        final dixEt = i > start && tokens[i - 1] == 'dix' && unit >= 7 && unit <= 9;
+        if (consumed && current >= 1 && current <= 16 && !lastWasTen && !dixEt) {
           break;
         }
         if (current % 100 == 80 && unit == 10) {

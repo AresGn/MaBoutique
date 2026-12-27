@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/voice/lecture_ecran.dart';
+import '../../../../core/voice/phrases.dart';
+import '../../../../core/widgets/haut_parleur.dart';
 import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/annulation/recharger_apres_annulation.dart';
@@ -51,7 +54,9 @@ class _ProductsView extends StatelessWidget {
 
     return BlocBuilder<ProductsCubit, ProductsState>(
       builder: (context, state) {
-        return Scaffold(
+        return LectureEcran(
+          texte: () => _lecture(context.read<ProductsCubit>().state),
+          child: Scaffold(
           appBar: AppBar(
             title: Text(l10n.tr('products')),
             actions: [
@@ -169,6 +174,7 @@ class _ProductsView extends StatelessWidget {
               ],
             ),
           ),
+        ),
         );
       },
     );
@@ -199,7 +205,14 @@ class _ProductsView extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Catégories', style: Theme.of(blocContext).textTheme.titleLarge),
+                      EnTeteFeuille(
+                        titre: 'Catégories',
+                        texte: () => phrase([
+                          'Catégories',
+                          for (final c in cubit.state.categories) c.name,
+                          if (cubit.state.categories.isEmpty) 'Aucune catégorie',
+                        ]),
+                      ),
                       const SizedBox(height: AppSpacing.md),
                       if (state.categories.isEmpty)
                         const Padding(
@@ -348,9 +361,17 @@ class _ProductsView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      existing == null ? 'Ajouter un produit' : 'Modifier le produit',
-                      style: Theme.of(context).textTheme.titleLarge,
+                    EnTeteFeuille(
+                      titre: existing == null ? 'Ajouter un produit' : 'Modifier le produit',
+                      texte: () {
+                        final montant = int.tryParse(price.text.trim());
+                        final compte = int.tryParse(stock.text.trim());
+                        return phrase([
+                          name.text,
+                          if (montant != null) francs(montant),
+                          if (compte != null) '${quantite(compte, unit.text)} en stock',
+                        ]);
+                      },
                     ),
                     const SizedBox(height: AppSpacing.md),
 
@@ -511,6 +532,21 @@ class _ProductsView extends StatelessWidget {
     );
   }
 
+  static String _lectureProduit(ProductView p) => [
+        p.name,
+        francs(p.price),
+        '${quantite(p.stockQty, p.unit)} en stock',
+        if (p.isLowStock) 'stock bas',
+      ].join(', ');
+
+  static String _lecture(ProductsState state) => phrase([
+        'Produits',
+        for (final p in state.filteredProducts.take(maxElementsLus)) _lectureProduit(p),
+        if (state.filteredProducts.length > maxElementsLus) 'et d’autres produits',
+        if (state.filteredProducts.isEmpty) 'Rien pour l’instant',
+        state.error,
+      ]);
+
   /// `null` si la fiche n'a pas changé.
   DemandeConfirmation? _demandeFiche(ProductView? avant, ProductUpsertInput apres) {
     if (avant != null &&
@@ -530,9 +566,8 @@ class _ProductsView extends StatelessWidget {
           nom: apres.name,
           image: apres.imagePath,
           quantite: apres.stockQty,
-          detail: avant == null || avant.stockQty == apres.stockQty
-              ? null
-              : '${avant.stockQty} → ${apres.stockQty}',
+          unite: apres.unit,
+          avant: avant == null || avant.stockQty == apres.stockQty ? null : avant.stockQty,
         ),
       ],
       montant: apres.price,
@@ -564,7 +599,17 @@ class _ProductsView extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Mouvement de stock • ${product.name}'),
+                  EnTeteFeuille(
+                    titre: 'Mouvement de stock • ${product.name}',
+                    texte: () {
+                      final saisie = int.tryParse(qty.text.trim());
+                      final action = type == TypeMouvement.entree ? 'à ajouter' : 'compté';
+                      return phrase([
+                        _lectureProduit(product),
+                        if (saisie != null) '$action : ${quantite(saisie, product.unit)}',
+                      ]);
+                    },
+                  ),
                   const SizedBox(height: AppSpacing.md),
                   AppDropdown<TypeMouvement>(
                     label: 'Action',
@@ -605,7 +650,9 @@ class _ProductsView extends StatelessWidget {
                               LigneConfirmation(
                                 nom: product.name,
                                 image: product.imagePath,
-                                detail: '${product.stockQty} → $apres',
+                                unite: product.unit,
+                                avant: product.stockQty,
+                                quantite: apres,
                               ),
                             ],
                           ),

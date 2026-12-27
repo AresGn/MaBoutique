@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/voice/lecture_ecran.dart';
 import '../../../../core/annulation/annulation_cubit.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/widgets/barre_du_bas.dart';
@@ -31,22 +32,21 @@ class AppShellPage extends StatelessWidget {
       child: Scaffold(
         body: SafeArea(bottom: false, child: child),
         bottomNavigationBar: BarreDuBas(
-          debut: [
-            if (currentPath != '/')
-              BoutonBarre(
-                icon: Icons.home,
-                label: context.l10n.tr('home'),
-                onPressed: () => context.go('/'),
-              ),
-          ],
-          fin: [
-            if (action != null)
-              BoutonBarre(
-                icon: Icons.undo,
-                label: context.l10n.tr('undo'),
-                onPressed: () => _retour(context, action),
-              ),
-          ],
+          lecture: context.read<Lectures>().texte,
+          accueil: currentPath == '/'
+              ? null
+              : BoutonBarre(
+                  icon: Icons.home,
+                  label: context.l10n.tr('home'),
+                  onPressed: () => context.go('/'),
+                ),
+          retour: action == null
+              ? null
+              : BoutonBarre(
+                  icon: Icons.undo,
+                  label: context.l10n.tr('undo'),
+                  onPressed: () => _retour(context, action),
+                ),
         ),
       ),
     );

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import '../core/voice/lecteur.dart';
+import '../core/voice/lecture_ecran.dart';
 import '../core/l10n/app_localizations.dart';
 import '../core/state/app_cubit.dart';
 import 'app_dependencies.dart';
@@ -33,6 +35,8 @@ class _MaBoutiqueRootState extends State<MaBoutiqueRoot> {
       dependencies: widget.dependencies,
       child: MultiBlocProvider(
         providers: [
+          RepositoryProvider<Lecteur>.value(value: widget.dependencies.lecteur),
+          RepositoryProvider<Lectures>.value(value: widget.dependencies.lectures),
           BlocProvider.value(value: widget.dependencies.appCubit),
           BlocProvider.value(value: widget.dependencies.reseauCubit),
           BlocProvider.value(value: widget.dependencies.annulationCubit),

@@ -2,6 +2,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/voice/lecture_ecran.dart';
 import '../../app/theme/app_theme.dart';
 import 'transcription_scorer.dart';
 import 'voice_bench_cubit.dart';
@@ -51,7 +52,9 @@ class _VoiceBenchViewState extends State<_VoiceBenchView> {
     return BlocBuilder<VoiceBenchCubit, VoiceBenchState>(
       builder: (context, state) {
         final cubit = context.read<VoiceBenchCubit>();
-        return Scaffold(
+        return LectureEcran(
+          texte: () => 'Banc d’essai voix.',
+          child: Scaffold(
           appBar: AppBar(title: const Text('Banc d’essai voix')),
           body: state.loading
               ? const Center(child: CircularProgressIndicator())
@@ -100,6 +103,7 @@ class _VoiceBenchViewState extends State<_VoiceBenchView> {
                         ),
                   ],
                 ),
+        ),
         );
       },
     );

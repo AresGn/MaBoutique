@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/voice/lecture_ecran.dart';
+import '../../../../core/voice/phrases.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/widgets/states.dart';
 
@@ -9,12 +11,15 @@ class CreditsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return LectureEcran(
+      texte: () => phrase([context.l10n.tr('credits'), context.l10n.tr('empty')]),
+      child: Scaffold(
       appBar: AppBar(title: Text(context.l10n.tr('credits'))),
       body: EmptyState(
         message: context.l10n.tr('empty'),
         icon: Icons.people_outline,
       ),
+    ),
     );
   }
 }

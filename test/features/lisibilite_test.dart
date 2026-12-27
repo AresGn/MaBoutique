@@ -83,6 +83,8 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.home));
     await charger(tester);
+    await tester.tap(find.widgetWithText(BoutonImage, 'Point du jour'));
+    await charger(tester);
     await tester.tap(find.byTooltip('Réglages'));
     await charger(tester);
     await tester.tap(find.text('Historique des ventes'));

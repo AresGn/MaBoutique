@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/voice/nombre_en_lettres.dart';
+import '../../../../core/voice/lecture_ecran.dart';
+import '../../../../core/voice/phrases.dart';
 import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/annulation/recharger_apres_annulation.dart';
@@ -71,7 +74,18 @@ class _InvoiceDetailView extends StatelessWidget {
         final itemCount = detail.items.fold<int>(0, (sum, item) => sum + item.qty);
         final cubit = context.read<InvoiceDetailCubit>();
 
-        return Scaffold(
+        return LectureEcran(
+          texte: () => phrase([
+            'Vente numéro ${enLettres(sale.id)}',
+            if (sale.status == SaleStatus.cancelled) 'annulée',
+            sale.customerName,
+            for (final item in detail.items)
+              '${quantite(item.qty)} ${item.name} à ${francs(item.price)}',
+            'Total : ${francs(sale.total)}',
+            if (detail.resteDu > 0) 'reste à payer : ${francs(detail.resteDu)}',
+            state.error,
+          ]),
+          child: Scaffold(
           appBar: AppBar(title: Text(sale.label)),
           body: ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -221,6 +235,7 @@ class _InvoiceDetailView extends StatelessWidget {
               ],
             ],
           ),
+        ),
         );
       },
     );

@@ -30,5 +30,12 @@ void main() {
       expect(FrenchNumberParser.last('piment à 225'), 225);
       expect(FrenchNumberParser.parseAll('vendu 3 sachets à 200'), [3, 200]);
     });
+
+    test('dix-sept, dix-huit et dix-neuf sont un seul nombre', () {
+      expect(FrenchNumberParser.parseAll('dix-sept'), [17]);
+      expect(FrenchNumberParser.parseAll('dix-huit francs'), [18]);
+      expect(FrenchNumberParser.parseAll('deux mille dix neuf'), [2019]);
+      expect(FrenchNumberParser.parseAll('dix sept mille'), [17000]);
+    });
   });
 }

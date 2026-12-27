@@ -4,6 +4,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/voice/lecture_ecran.dart';
+import '../../../../core/voice/phrases.dart';
 import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../data/backup/backup_service.dart';
@@ -163,7 +165,9 @@ class _BackupPageState extends State<BackupPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return LectureEcran(
+      texte: () => phrase(['Sauvegarde', _message]),
+      child: Scaffold(
       appBar: AppBar(title: const Text('Sauvegarde')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -223,6 +227,7 @@ class _BackupPageState extends State<BackupPage> {
           ],
         ],
       ),
+    ),
     );
   }
 }

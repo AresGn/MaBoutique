@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/voice/lecture_ecran.dart';
+import '../../../../core/voice/phrases.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/state/app_cubit.dart';
@@ -45,7 +47,14 @@ class _SettingsPageState extends State<SettingsPage> {
     return BlocBuilder<AppCubit, AppState>(
       builder: (context, state) {
         final settings = state.settings;
-        return Scaffold(
+        return LectureEcran(
+          texte: () => phrase([
+            l10n.tr('settings'),
+            settings.storeName,
+            // Un numéro se lit chiffre par chiffre.
+            settings.storePhone?.split('').join(' '),
+          ]),
+          child: Scaffold(
           appBar: AppBar(title: Text(l10n.tr('settings'))),
           body: ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -134,6 +143,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ],
             ],
           ),
+        ),
         );
       },
     );
