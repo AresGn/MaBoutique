@@ -71,13 +71,14 @@ class DemandeConfirmation {
   String get lecture => voix.phrase([
         geste.titre,
         gesteAnnule?.titre,
-        for (final l in lignes)
+        for (final l in lignes.take(voix.maxElementsLus))
           [
             l.nom,
             if (l.avant != null) 'avant : ${voix.quantite(l.avant!, l.unite)}',
             if (l.quantite != null)
               '${l.avant != null ? 'après : ' : ''}${voix.quantite(l.quantite!, l.unite)}',
           ].join(', '),
+        if (lignes.length > voix.maxElementsLus) 'et d’autres produits',
         if (ancienMontant != null) 'ancien prix : ${voix.francs(ancienMontant!)}',
         if (montant != null)
           '${ancienMontant != null ? 'nouveau prix : ' : ''}${voix.francs(montant!)}',

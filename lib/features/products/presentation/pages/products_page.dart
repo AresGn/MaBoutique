@@ -542,13 +542,18 @@ class _ProductsView extends StatelessWidget {
         if (p.isLowStock) 'stock bas',
       ].join(', ');
 
-  static String _lecture(ProductsState state) => phrase([
+  static String _lecture(ProductsState state) {
+    if (state.products.isEmpty && (state.loading || state.error != null)) {
+      return phrase(['Produits', state.loading ? 'Chargement en cours' : state.error]);
+    }
+    return phrase([
         'Produits',
         for (final p in state.filteredProducts.take(maxElementsLus)) _lectureProduit(p),
         if (state.filteredProducts.length > maxElementsLus) 'et d’autres produits',
         if (state.filteredProducts.isEmpty) 'Rien pour l’instant',
         state.error,
       ]);
+  }
 
   /// `null` si la fiche n'a pas changé.
   DemandeConfirmation? _demandeFiche(ProductView? avant, ProductUpsertInput apres) {

@@ -190,11 +190,15 @@ String _lecture(PosState state) {
   if (state.cart.isNotEmpty) {
     final unites = {for (final p in state.products) p.id: p.unit};
     return phrase([
-      for (final item in state.cart)
+      for (final item in state.cart.take(maxElementsLus))
         '${quantite(item.qty, unites[item.productId])} de ${item.name} à ${francs(item.price)}',
+      if (state.cart.length > maxElementsLus) 'et d’autres produits',
       'Total : ${francs(state.total)}',
       state.error,
     ]);
+  }
+  if (state.products.isEmpty && state.error != null) {
+    return phrase(['Vendre', state.error]);
   }
   return phrase([
     'Vendre',

@@ -80,7 +80,7 @@ class _ReportsView extends StatelessWidget {
               // l'accueil, limité à six touches.
               IconButton(
                 tooltip: l10n.tr('settings'),
-                onPressed: () => context.push('/settings'),
+                onPressed: () => _ouvrir(context, '/settings'),
                 icon: const Icon(Icons.settings_outlined),
               ),
             ],
@@ -191,7 +191,18 @@ class _ReportsView extends StatelessWidget {
   }
 }
 
+/// Une vente a pu être annulée sur l'écran ouvert : on recharge au retour.
+Future<void> _ouvrir(BuildContext context, String chemin) async {
+  final cubit = context.read<ReportsCubit>();
+  await context.push(chemin);
+  if (!cubit.isClosed) await cubit.load();
+}
+
 String _lecture(ReportsState state) {
+  // Des totaux ne sont annoncés qu'après un chargement réussi.
+  if (state.loading || state.error != null) {
+    return phrase(['Point du jour', state.loading ? 'Chargement en cours' : state.error]);
+  }
   final d = state.dashboard;
   return phrase([
     'Point du jour',
@@ -199,7 +210,6 @@ String _lecture(ReportsState state) {
     'Ce mois : ${francs(d.monthSales)}, ${ventes(d.monthInvoices)}',
     if (state.lowStockProducts.isNotEmpty)
       'Stock bas : ${state.lowStockProducts.take(maxElementsLus).map((p) => p.name).join(', ')}',
-    state.error,
   ]);
 }
 
@@ -453,7 +463,7 @@ class _InvoiceHistoryCard extends StatelessWidget {
                     ],
                   ),
                   trailing: Text(AppFormatters.money(invoice.total, currency: currency)),
-                  onTap: () => context.push('/reports/invoice/${invoice.id}'),
+                  onTap: () => _ouvrir(context, '/reports/invoice/${invoice.id}'),
                 ),
               ),
           ],

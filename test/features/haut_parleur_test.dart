@@ -219,6 +219,65 @@ void main() {
     expect(lecteur.parle.value, isFalse);
   });
 
+  testWidgets(
+    'la voix se tait quand un autre écran ou une feuille passe devant',
+    (tester) async {
+      await ouvrir(tester);
+      // L'accueil reste monté sous l'écran suivant.
+      await toucher(tester, parleur);
+      await toucher(tester, find.widgetWithText(BoutonImage, 'Vendre'));
+      expect(lecteur.parle.value, isFalse);
+
+      await toucher(tester, find.text('Piment sec'));
+      await toucher(tester, parleur);
+      await toucher(tester, find.text('Encaisser').last);
+      expect(lecteur.parle.value, isFalse);
+    },
+  );
+
+  testWidgets('la voix se tait quand l’application passe en arrière-plan', (
+    tester,
+  ) async {
+    await ouvrir(tester);
+    await toucher(tester, parleur);
+    for (final etat in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(etat);
+    }
+    await tester.pump();
+    expect(lecteur.parle.value, isFalse);
+    for (final etat in [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(etat);
+    }
+  });
+
+  testWidgets('Point du jour se relit à jour au retour des Réglages', (
+    tester,
+  ) async {
+    await ouvrir(tester);
+    await toucher(tester, find.widgetWithText(BoutonImage, 'Point du jour'));
+    await toucher(tester, find.byTooltip('Réglages'));
+    await toucher(tester, find.text('Historique des ventes'));
+    await toucher(tester, find.text('Vente 1'));
+    await toucher(tester, find.text('Annuler la vente'));
+    await toucher(tester, find.byIcon(Icons.check));
+    for (var i = 0; i < 3; i++) {
+      await tester.binding.handlePopRoute();
+      await charger(tester);
+    }
+    expect(
+      await ecouter(tester),
+      contains('Aujourd’hui : zéro franc, aucune vente'),
+    );
+  });
+
   testWidgets('sans voix française, le bouton le montre', (tester) async {
     await ouvrir(tester);
     lecteur.voix = false;

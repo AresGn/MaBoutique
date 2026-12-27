@@ -23,8 +23,18 @@ class MaBoutiqueRoot extends StatefulWidget {
 class _MaBoutiqueRootState extends State<MaBoutiqueRoot> {
   late final AppRouter _appRouter = AppRouter(widget.dependencies);
 
+  /// Écran verrouillé ou application quittée : la voix se tait.
+  late final AppLifecycleListener _cycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _cycle = AppLifecycleListener(onHide: widget.dependencies.lecteur.arreter);
+  }
+
   @override
   void dispose() {
+    _cycle.dispose();
     widget.dependencies.dispose();
     super.dispose();
   }

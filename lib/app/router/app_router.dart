@@ -1,4 +1,7 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../core/voice/lecteur.dart';
 
 import '../../debug/voice_bench/voice_bench_config.dart';
 import '../../debug/voice_bench/voice_bench_page.dart';
@@ -21,8 +24,10 @@ class AppRouter {
       : router = GoRouter(
           navigatorKey: dependencies.rootNavigatorKey,
           initialLocation: '/',
+          observers: [_TaireAuChangement(dependencies.lecteur)],
           routes: [
             ShellRoute(
+              observers: [_TaireAuChangement(dependencies.lecteur)],
               builder: (context, state, child) {
                 return AppShellPage(currentPath: state.uri.path, child: child);
               },
@@ -93,4 +98,24 @@ class AppRouter {
 
   final AppDependencies dependencies;
   final GoRouter router;
+}
+
+/// Un écran ou une feuille s'ouvre ou se ferme : la voix de celui d'avant se
+/// tait, même s'il reste monté dessous.
+class _TaireAuChangement extends NavigatorObserver {
+  _TaireAuChangement(this.lecteur);
+
+  final Lecteur lecteur;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => lecteur.arreter();
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => lecteur.arreter();
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => lecteur.arreter();
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) => lecteur.arreter();
 }
