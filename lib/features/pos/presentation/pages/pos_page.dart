@@ -5,12 +5,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/annulation/recharger_apres_annulation.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/state/app_cubit.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/money_calculator.dart';
 import '../../../../core/widgets/buttons.dart';
 import '../../../../core/widgets/cards.dart';
+import '../../../../core/widgets/confirmation.dart';
 import '../../../../core/widgets/etat_visuel.dart';
 import '../../../../core/widgets/fields.dart';
 import '../../../../core/widgets/states.dart';
@@ -29,7 +31,12 @@ class PosPage extends StatelessWidget {
         productRepository: deps.productRepository,
         salesRepository: deps.salesRepository,
       )..load(),
-      child: const _PosView(),
+      child: Builder(
+        builder: (context) => RechargerApresAnnulation(
+          recharger: () => context.read<PosCubit>().apresAnnulation(),
+          child: const _PosView(),
+        ),
+      ),
     );
   }
 }
@@ -132,9 +139,14 @@ class _PosView extends StatelessWidget {
                           ),
                           const SizedBox(height: AppSpacing.md),
                           SizedBox(
-                            height: state.cart.isEmpty
-                                ? (constraints.maxHeight * 0.2).clamp(120.0, 170.0)
-                                : (constraints.maxHeight * 0.3).clamp(180.0, 250.0),
+                            // Jamais plus que la place restante : sur un petit
+                            // écran, la hauteur voulue la dépassait.
+                            height: min(
+                              state.cart.isEmpty
+                                  ? (constraints.maxHeight * 0.2).clamp(120.0, 170.0)
+                                  : (constraints.maxHeight * 0.3).clamp(180.0, 250.0),
+                              constraints.maxHeight * 0.6,
+                            ),
                             child: _CartPane(
                               state: state,
                               currency: appState.settings.currency,
@@ -258,8 +270,11 @@ class _CheckoutBarState extends State<_CheckoutBar> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (sheetContext) {
-        return StatefulBuilder(
+      // La feuille reste affichée pendant qu'elle se ferme : les champs ne
+      // sont libérés qu'avec elle.
+      builder: (sheetContext) => _Liberer(
+        controleurs: [customerNameController, paidController],
+        child: StatefulBuilder(
           builder: (sheetContext, setSheetState) {
             return Padding(
               padding: EdgeInsets.fromLTRB(
@@ -317,10 +332,35 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                       icon: Icons.check_circle_outline,
                       minHeight: 52,
                       onPressed: () async {
-                        await cubit.checkout(
-                          paid: paid(),
-                          customerName: customerNameController.text,
-                        );
+                        final paye = paid();
+                        final client = customerNameController.text;
+                        final reste = max(0, state.total - paye);
+                        // Saisie refusée d'avance : le Cubit l'explique, sans
+                        // demander de confirmer ce qui ne s'enregistrera pas.
+                        final complete = paye >= 0 && (reste == 0 || client.trim().isNotEmpty);
+                        if (complete) {
+                          final photos = {
+                            for (final p in state.products) p.id: p.imagePath,
+                          };
+                          final oui = await confirmer(
+                            sheetContext,
+                            DemandeConfirmation(
+                              geste: Geste.vente,
+                              lignes: [
+                                for (final item in state.cart)
+                                  LigneConfirmation(
+                                    nom: item.name,
+                                    image: photos[item.productId],
+                                    quantite: item.qty,
+                                  ),
+                              ],
+                              montant: state.total,
+                              resteDu: reste,
+                            ),
+                          );
+                          if (!oui) return;
+                        }
+                        await cubit.checkout(paid: paye, customerName: client);
                         if (sheetContext.mounted) {
                           Navigator.of(sheetContext).pop();
                         }
@@ -331,12 +371,9 @@ class _CheckoutBarState extends State<_CheckoutBar> {
               ),
             );
           },
-        );
-      },
+        ),
+      ),
     );
-
-    customerNameController.dispose();
-    paidController.dispose();
   }
 
   @override
@@ -449,4 +486,27 @@ class _CheckoutBarState extends State<_CheckoutBar> {
       ),
     );
   }
+}
+
+class _Liberer extends StatefulWidget {
+  const _Liberer({required this.controleurs, required this.child});
+
+  final List<TextEditingController> controleurs;
+  final Widget child;
+
+  @override
+  State<_Liberer> createState() => _LibererState();
+}
+
+class _LibererState extends State<_Liberer> {
+  @override
+  void dispose() {
+    for (final controleur in widget.controleurs) {
+      controleur.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

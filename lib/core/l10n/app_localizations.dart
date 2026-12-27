@@ -26,6 +26,7 @@ class AppLocalizations {
     'reports': 'Point du jour',
     'credits': 'Crédits',
     'home': 'Accueil',
+    'undo': 'Retour : annuler la dernière action',
     'mic': 'Parler',
     'micOffline': 'Micro indisponible sans réseau',
     'micSoon': 'La voix arrive bientôt',

@@ -173,6 +173,13 @@ class PosCubit extends Cubit<PosState> {
     }
   }
 
+  /// Après le bouton « retour » : le stock a changé et la vente annoncée
+  /// n'existe plus. Le panier en cours est gardé.
+  Future<void> apresAnnulation() async {
+    emit(state.copyWith(clearLastResult: true));
+    await load();
+  }
+
   void newSale() {
     emit(state.copyWith(cart: const [], clearLastResult: true, clearError: true));
   }

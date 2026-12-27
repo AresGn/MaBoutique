@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/annulation/recharger_apres_annulation.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/state/app_cubit.dart';
 import '../../../../core/utils/formatters.dart';
@@ -33,7 +34,12 @@ class ReportsPage extends StatelessWidget {
         }
         return cubit;
       },
-      child: const _ReportsView(),
+      child: Builder(
+        builder: (context) => RechargerApresAnnulation(
+          recharger: () => context.read<ReportsCubit>().load(),
+          child: const _ReportsView(),
+        ),
+      ),
     );
   }
 }

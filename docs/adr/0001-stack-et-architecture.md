@@ -105,3 +105,9 @@ Mini-POS écrit un champ `stock` / `price` sur `products`. Ici, ces champs s’i
 - **Vert et rouge réservés** à leur sens du PRD. On passe par `EtatVisuel`, qui associe couleur et forme ; la couleur neutre de l'interface devient le bleu, car l'ancienne tirait sur le vert.
 - **Images de l'accueil** : émojis du téléphone, sans fichier à embarquer. À remplacer par des dessins si les essais montrent qu'ils sont mal reconnus.
 - **Réseau** : `connectivity_plus` dit s'il y a un réseau, pas si internet répond. Un forfait épuisé laisse le micro actif ; l'échec se traite à l'appel Deepgram (E6-S1).
+
+## Précisions apportées par E0-S5
+
+- **Confirmation** : un seul écran (`core/widgets/confirmation.dart`) pour tous les gestes qui enregistrent : vente, produit créé ou modifié, entrée et correction de stock, archivage, annulation de vente, et le bouton « retour » lui-même. Les réglages, les catégories, la période du point et la restauration, destinés au proche qui l'aide, gardent leurs écrans de Mini-POS.
+- **Bouton « retour »** : il annule la **dernière** action seulement, par l'événement inverse (vente annulée, mouvement de correction, nouveau prix égal à l'ancien). Aucune ligne de `prix`, `mouvement_stock` ou `paiement` n'est effacée. Une annulation de vente depuis l'historique ne s'annule pas, et vide le journal.
+- **Schéma 3** : table `derniere_action` (une ligne, hors PRD), écrite dans la même transaction que l'action, pour que « retour » survive à la fermeture de l'application.

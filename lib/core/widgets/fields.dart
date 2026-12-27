@@ -88,6 +88,8 @@ class AppDropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return DropdownButtonFormField<T>(
       initialValue: value,
+      // Un libellé long est coupé au lieu de déborder.
+      isExpanded: true,
       items: items,
       onChanged: onChanged,
       decoration: InputDecoration(labelText: label),

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../core/annulation/annulation_cubit.dart';
 import '../core/reseau/reseau_cubit.dart';
 import '../core/state/app_cubit.dart';
 import '../data/backup/backup_service.dart';
 import '../data/local/db/app_database.dart';
 import '../data/local/seed/seed_data.dart';
+import '../data/repositories/local_annulation_repository.dart';
 import '../data/repositories/local_repositories.dart';
 import '../domain/repositories/repositories.dart';
 
@@ -20,6 +22,7 @@ class AppDependencies {
     required this.backupService,
     required this.appCubit,
     required this.reseauCubit,
+    required this.annulationCubit,
   });
 
   final GlobalKey<NavigatorState> rootNavigatorKey;
@@ -35,6 +38,7 @@ class AppDependencies {
 
   final AppCubit appCubit;
   final ReseauCubit reseauCubit;
+  final AnnulationCubit annulationCubit;
 
   static Future<AppDependencies> create({AppDatabase? database, ReseauCubit? reseauCubit}) async {
     final rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -60,12 +64,14 @@ class AppDependencies {
       backupService: backupService,
       appCubit: appCubit,
       reseauCubit: reseauCubit ?? ReseauCubit(),
+      annulationCubit: AnnulationCubit(LocalAnnulationRepository(db, salesRepository)),
     );
   }
 
   Future<void> dispose() async {
     await appCubit.close();
     await reseauCubit.close();
+    await annulationCubit.close();
     await database.close();
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ma_boutique/data/local/db/app_database.dart';
@@ -144,6 +146,24 @@ CREATE TABLE app_settings (
 
     await db.customStatement("INSERT INTO produit (id, nom) VALUES (1, 'Piment sec')");
     await db.customStatement('INSERT INTO prix (produit_id, montant) VALUES (1, 200)');
+    await refuse('UPDATE prix SET montant = 1');
+  });
+
+  test('une installation au schéma 2 gagne le journal sans perdre ses données', () async {
+    final fichier = File('${Directory.systemTemp.createTempSync('mb').path}/v2.sqlite');
+    addTearDown(() => fichier.parent.deleteSync(recursive: true));
+
+    // Une base au schéma 2 : la base actuelle sans le journal.
+    final ancienne = AppDatabase(executor: NativeDatabase(fichier));
+    await ancienne.customStatement("INSERT INTO produit (id, nom) VALUES (1, 'Piment sec')");
+    await ancienne.customStatement('INSERT INTO prix (produit_id, montant) VALUES (1, 200)');
+    await ancienne.customStatement('DROP TABLE derniere_action');
+    await ancienne.customStatement('PRAGMA user_version = 2');
+    await ancienne.close();
+
+    db = AppDatabase(executor: NativeDatabase(fichier));
+    expect(await db.select(db.dernieresActions).get(), isEmpty);
+    expect(await db.select(db.prix).get(), hasLength(1));
     await refuse('UPDATE prix SET montant = 1');
   });
 }

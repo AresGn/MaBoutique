@@ -4,17 +4,19 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/annulation/recharger_apres_annulation.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/models/app_models.dart';
 import '../../../../core/state/app_cubit.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/buttons.dart';
+import '../../../../core/widgets/confirmation.dart';
+import '../../../../core/widgets/product_image.dart';
 import '../../../../core/widgets/etat_visuel.dart';
 import '../../../../core/widgets/fields.dart';
 import '../../../../core/widgets/states.dart';
 import '../../../../domain/entities/app_entities.dart';
 import '../cubit/products_cubit.dart';
-import '../../../pos/presentation/widgets/product_tile.dart' show ProductImageWidget;
 
 class ProductsPage extends StatelessWidget {
   const ProductsPage({super.key});
@@ -24,7 +26,12 @@ class ProductsPage extends StatelessWidget {
     final deps = AppScope.of(context);
     return BlocProvider(
       create: (_) => ProductsCubit(deps.productRepository)..load(),
-      child: const _ProductsView(),
+      child: Builder(
+        builder: (context) => RechargerApresAnnulation(
+          recharger: () => context.read<ProductsCubit>().load(),
+          child: const _ProductsView(),
+        ),
+      ),
     );
   }
 }
@@ -130,27 +137,22 @@ class _ProductsView extends StatelessWidget {
                             ),
                             child: Icon(Icons.archive_outlined, color: Theme.of(context).colorScheme.error),
                           ),
+                          // La liste se recharge sans le produit : le
+                          // Dismissible ne le retire pas lui-même.
                           confirmDismiss: (_) async {
-                            final confirmed = await showDialog<bool>(
-                              context: context,
-                              builder: (context) => AlertDialog(
-                                title: const Text('Archiver'),
-                                content: Text('Archiver ${product.name} ? Son historique est gardé.'),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.of(context).pop(false),
-                                    child: Text(l10n.tr('cancel')),
-                                  ),
-                                  FilledButton(
-                                    onPressed: () => Navigator.of(context).pop(true),
-                                    child: const Text('Archiver'),
-                                  ),
+                            final cubit = context.read<ProductsCubit>();
+                            final oui = await confirmer(
+                              context,
+                              DemandeConfirmation(
+                                geste: Geste.archive,
+                                lignes: [
+                                  LigneConfirmation(nom: product.name, image: product.imagePath),
                                 ],
                               ),
                             );
-                            return confirmed == true;
+                            if (oui) await cubit.archiveProduct(product.id);
+                            return false;
                           },
-                          onDismissed: (_) => context.read<ProductsCubit>().archiveProduct(product.id),
                           child: tile,
                         );
                       },
@@ -484,6 +486,17 @@ class _ProductsView extends StatelessWidget {
                           unit: unit.text.trim().isEmpty ? 'sachet' : unit.text.trim(),
                           imagePath: pickedImagePath,
                         );
+                        final demande = _demandeFiche(existing, input);
+                        // Fiche inchangée : rien à enregistrer.
+                        if (existing != null && demande == null) {
+                          Navigator.of(context).pop();
+                          return;
+                        }
+                        // Saisie refusée d'avance : l'erreur s'affiche sans
+                        // demander de confirmer.
+                        if (input.price > 0 && input.stockQty >= 0) {
+                          if (!await confirmer(context, demande!)) return;
+                        }
                         await cubit.saveProduct(input);
                         if (context.mounted) Navigator.of(context).pop();
                       },
@@ -498,7 +511,38 @@ class _ProductsView extends StatelessWidget {
     );
   }
 
+  /// `null` si la fiche n'a pas changé.
+  DemandeConfirmation? _demandeFiche(ProductView? avant, ProductUpsertInput apres) {
+    if (avant != null &&
+        avant.name == apres.name &&
+        avant.categoryId == apres.categoryId &&
+        avant.price == apres.price &&
+        avant.stockQty == apres.stockQty &&
+        avant.lowStockThreshold == apres.lowStockThreshold &&
+        avant.unit == apres.unit &&
+        avant.imagePath == apres.imagePath) {
+      return null;
+    }
+    return DemandeConfirmation(
+      geste: avant == null ? Geste.nouveauProduit : Geste.fiche,
+      lignes: [
+        LigneConfirmation(
+          nom: apres.name,
+          image: apres.imagePath,
+          quantite: apres.stockQty,
+          detail: avant == null || avant.stockQty == apres.stockQty
+              ? null
+              : '${avant.stockQty} → ${apres.stockQty}',
+        ),
+      ],
+      montant: apres.price,
+      ancienMontant: avant == null || avant.price == apres.price ? null : avant.price,
+    );
+  }
+
   Future<void> _showStockActionSheet(BuildContext context, ProductView product) async {
+    // La feuille s'ouvre sur le navigateur racine, qui ne connaît pas le Cubit.
+    final cubit = context.read<ProductsCubit>();
     final qty = TextEditingController(text: '1');
     var type = TypeMouvement.entree;
 
@@ -545,8 +589,31 @@ class _ProductsView extends StatelessWidget {
                       // Une saisie vide ou illisible ne doit pas mettre le stock à zéro.
                       final quantite = int.tryParse(qty.text.trim());
                       if (quantite == null) return;
-                      await context.read<ProductsCubit>().applyStockMovement(
-                            type == TypeMouvement.correction
+                      final correction = type == TypeMouvement.correction;
+                      // Comptage identique : rien à enregistrer.
+                      if (correction && quantite == product.stockQty) {
+                        Navigator.of(context).pop();
+                        return;
+                      }
+                      if (correction ? quantite >= 0 : quantite > 0) {
+                        final apres = correction ? quantite : product.stockQty + quantite;
+                        final oui = await confirmer(
+                          context,
+                          DemandeConfirmation(
+                            geste: correction ? Geste.correction : Geste.entree,
+                            lignes: [
+                              LigneConfirmation(
+                                nom: product.name,
+                                image: product.imagePath,
+                                detail: '${product.stockQty} → $apres',
+                              ),
+                            ],
+                          ),
+                        );
+                        if (!oui) return;
+                      }
+                      await cubit.applyStockMovement(
+                            correction
                                 ? StockMovementInput.correction(
                                     productId: product.id,
                                     quantite: quantite,

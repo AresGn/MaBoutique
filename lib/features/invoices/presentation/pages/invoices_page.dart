@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/annulation/recharger_apres_annulation.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/models/app_models.dart';
 import '../../../../core/state/app_cubit.dart';
@@ -103,7 +104,9 @@ class _InvoicesPageState extends State<InvoicesPage> {
       }
     }
 
-    return Scaffold(
+    return RechargerApresAnnulation(
+      recharger: _load,
+      child: Scaffold(
       appBar: AppBar(
         title: Text(l10n.tr('invoices')),
         actions: [
@@ -196,6 +199,7 @@ class _InvoicesPageState extends State<InvoicesPage> {
           ),
         ],
       ),
+    ),
     );
   }
 }
