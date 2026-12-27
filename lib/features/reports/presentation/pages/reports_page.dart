@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/voice/lecture_ecran.dart';
+import '../../../../core/voice/phrases.dart';
 import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/annulation/recharger_apres_annulation.dart';
@@ -64,13 +66,22 @@ class _ReportsView extends StatelessWidget {
           );
         }
 
-        return Scaffold(
+        return LectureEcran(
+          texte: () => _lecture(context.read<ReportsCubit>().state),
+          child: Scaffold(
           appBar: AppBar(
             title: Text(l10n.tr('reports')),
             actions: [
               IconButton(
                 onPressed: state.loading ? null : () => context.read<ReportsCubit>().load(),
                 icon: const Icon(Icons.refresh),
+              ),
+              // Réglages et sauvegarde : pour le proche qui l'aide. Pas sur
+              // l'accueil, limité à six touches.
+              IconButton(
+                tooltip: l10n.tr('settings'),
+                onPressed: () => _ouvrir(context, '/settings'),
+                icon: const Icon(Icons.settings_outlined),
               ),
             ],
           ),
@@ -173,10 +184,33 @@ class _ReportsView extends StatelessWidget {
               ],
             ),
           ),
+        ),
         );
       },
     );
   }
+}
+
+/// Une vente a pu être annulée sur l'écran ouvert : on recharge au retour.
+Future<void> _ouvrir(BuildContext context, String chemin) async {
+  final cubit = context.read<ReportsCubit>();
+  await context.push(chemin);
+  if (!cubit.isClosed) await cubit.load();
+}
+
+String _lecture(ReportsState state) {
+  // Des totaux ne sont annoncés qu'après un chargement réussi.
+  if (state.loading || state.error != null) {
+    return phrase(['Point du jour', state.loading ? 'Chargement en cours' : state.error]);
+  }
+  final d = state.dashboard;
+  return phrase([
+    'Point du jour',
+    'Aujourd’hui : ${francs(d.todaySales)}, ${ventes(d.todayInvoices)}',
+    'Ce mois : ${francs(d.monthSales)}, ${ventes(d.monthInvoices)}',
+    if (state.lowStockProducts.isNotEmpty)
+      'Stock bas : ${state.lowStockProducts.take(maxElementsLus).map((p) => p.name).join(', ')}',
+  ]);
 }
 
 class _RangeCard extends StatelessWidget {
@@ -429,7 +463,7 @@ class _InvoiceHistoryCard extends StatelessWidget {
                     ],
                   ),
                   trailing: Text(AppFormatters.money(invoice.total, currency: currency)),
-                  onTap: () => context.push('/reports/invoice/${invoice.id}'),
+                  onTap: () => _ouvrir(context, '/reports/invoice/${invoice.id}'),
                 ),
               ),
           ],

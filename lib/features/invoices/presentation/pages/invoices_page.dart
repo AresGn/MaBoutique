@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/voice/nombre_en_lettres.dart';
+import '../../../../core/voice/lecture_ecran.dart';
+import '../../../../core/voice/phrases.dart';
 import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/annulation/recharger_apres_annulation.dart';
@@ -104,7 +107,14 @@ class _InvoicesPageState extends State<InvoicesPage> {
       }
     }
 
-    return RechargerApresAnnulation(
+    return LectureEcran(
+      texte: () {
+        // Pas de « aucune vente » tant que la liste n'a pas été lue.
+        if (_loading) return phrase(['Ventes', 'Chargement en cours']);
+        if (_error != null) return phrase(['Ventes', 'Impossible de lire les ventes']);
+        return _lecture(_visible);
+      },
+      child: RechargerApresAnnulation(
       recharger: _load,
       child: Scaffold(
       appBar: AppBar(
@@ -200,6 +210,21 @@ class _InvoicesPageState extends State<InvoicesPage> {
         ],
       ),
     ),
+      ),
     );
   }
+
+  static String _lecture(List<SaleSummary> rows) => phrase([
+        'Ventes',
+        for (final v in rows.take(10))
+          [
+            'Vente numéro ${enLettres(v.id)}',
+            francs(v.total),
+            if (v.status == SaleStatus.cancelled) 'annulée',
+            if (v.status != SaleStatus.cancelled && v.resteDu > 0)
+              'reste à payer ${francs(v.resteDu)}',
+            ?v.customerName,
+          ].join(', '),
+        if (rows.isEmpty) 'Aucune vente',
+      ]);
 }

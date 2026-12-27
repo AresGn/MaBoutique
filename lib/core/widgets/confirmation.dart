@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../utils/formatters.dart';
+import '../voice/lecteur.dart';
+import '../voice/phrases.dart' as voix;
 import 'barre_du_bas.dart';
 import 'product_image.dart';
 
@@ -24,14 +29,21 @@ enum Geste {
 }
 
 class LigneConfirmation {
-  const LigneConfirmation({required this.nom, this.image, this.quantite, this.detail});
+  const LigneConfirmation({
+    required this.nom,
+    this.image,
+    this.quantite,
+    this.unite,
+    this.avant,
+  });
 
   final String nom;
   final String? image;
   final int? quantite;
+  final String? unite;
 
-  /// Avant → après, par exemple « 12 → 17 ».
-  final String? detail;
+  /// Quand le stock change : la quantité d'avant ; [quantite] est celle d'après.
+  final int? avant;
 }
 
 class DemandeConfirmation {
@@ -54,15 +66,38 @@ class DemandeConfirmation {
 
   /// Pour [Geste.retour] : ce qui va être annulé.
   final Geste? gesteAnnule;
+
+  /// Ce que le haut-parleur lit avant qu'elle réponde.
+  String get lecture => voix.phrase([
+        geste.titre,
+        gesteAnnule?.titre,
+        for (final l in lignes.take(voix.maxElementsLus))
+          [
+            l.nom,
+            if (l.avant != null) 'avant : ${voix.quantite(l.avant!, l.unite)}',
+            if (l.quantite != null)
+              '${l.avant != null ? 'après : ' : ''}${voix.quantite(l.quantite!, l.unite)}',
+          ].join(', '),
+        if (lignes.length > voix.maxElementsLus) 'et d’autres produits',
+        if (ancienMontant != null) 'ancien prix : ${voix.francs(ancienMontant!)}',
+        if (montant != null)
+          '${ancienMontant != null ? 'nouveau prix : ' : ''}${voix.francs(montant!)}',
+        if (resteDu > 0) 'reste à payer : ${voix.francs(resteDu)}',
+        'Bouton vert pour oui, bouton rouge pour non',
+      ]);
 }
 
 /// Écran de confirmation de toute action qui enregistre (PRD §2 et §6).
 /// Rend `true` seulement si elle touche le bouton vert : le bouton rouge et le
 /// retour du téléphone rendent `false`, et l'appelant n'écrit alors rien.
 Future<bool> confirmer(BuildContext context, DemandeConfirmation demande) async {
+  final lecteur = context.read<Lecteur>();
+  // La lecture de l'écran d'avant ne concerne plus celui-ci.
+  unawaited(lecteur.arreter());
   final oui = await Navigator.of(context, rootNavigator: true).push<bool>(
     MaterialPageRoute(fullscreenDialog: true, builder: (_) => ConfirmationPage(demande: demande)),
   );
+  unawaited(lecteur.arreter());
   return oui ?? false;
 }
 
@@ -165,7 +200,7 @@ class _ConfirmationPageState extends State<ConfirmationPage> {
           ],
         ),
       ),
-      bottomNavigationBar: const BarreDuBas(),
+      bottomNavigationBar: BarreDuBas(lecture: () => demande.lecture),
     );
   }
 }
@@ -240,7 +275,11 @@ class _Ligne extends StatelessWidget {
     final textes = Theme.of(context).textTheme;
     final photo = ProductImageWidget(imagePath: ligne.image, size: grande ? 160 : 56);
     final nom = Text(ligne.nom, textAlign: TextAlign.center, style: textes.headlineMedium);
-    final quantite = ligne.detail ?? (ligne.quantite == null ? null : '× ${ligne.quantite}');
+    final quantite = ligne.quantite == null
+        ? null
+        : ligne.avant == null
+            ? '× ${ligne.quantite}'
+            : '${ligne.avant} → ${ligne.quantite}';
 
     if (grande) {
       return Column(

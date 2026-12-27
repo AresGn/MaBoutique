@@ -4,14 +4,18 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../app/theme/app_theme.dart';
 import '../l10n/app_localizations.dart';
 import '../reseau/reseau_cubit.dart';
+import 'haut_parleur.dart';
 
-/// Barre commune à tous les écrans : le micro est toujours au centre, les
-/// boutons de [debut] à sa gauche, ceux de [fin] à sa droite.
+/// Barre commune à tous les écrans : le micro est toujours au centre, le
+/// haut-parleur juste à sa gauche, [accueil] plus loin à gauche, [retour] à sa
+/// droite. Chaque bouton garde sa place, même quand un voisin est absent.
 class BarreDuBas extends StatelessWidget {
-  const BarreDuBas({super.key, this.debut = const [], this.fin = const []});
+  const BarreDuBas({super.key, required this.lecture, this.accueil, this.retour});
 
-  final List<Widget> debut;
-  final List<Widget> fin;
+  /// Ce que le haut-parleur lit sur l'écran affiché.
+  final String Function() lecture;
+  final Widget? accueil;
+  final Widget? retour;
 
   Widget _cote(List<Widget> boutons) => Expanded(
     child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: boutons),
@@ -25,7 +29,17 @@ class BarreDuBas extends StatelessWidget {
         top: false,
         child: SizedBox(
           height: 88,
-          child: Row(children: [_cote(debut), const MicroButton(), _cote(fin)]),
+          child: Row(
+            children: [
+              // La place de la maison reste prise quand elle est absente.
+              _cote([
+                accueil ?? const SizedBox.square(dimension: 60),
+                BoutonHautParleur(texte: lecture),
+              ]),
+              const MicroButton(),
+              _cote([?retour]),
+            ],
+          ),
         ),
       ),
     );

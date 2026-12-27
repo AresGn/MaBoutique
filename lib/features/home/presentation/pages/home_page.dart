@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/voice/lecture_ecran.dart';
+import '../../../../core/voice/phrases.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/l10n/app_localizations.dart';
 
@@ -12,22 +14,19 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Scaffold(
+    return LectureEcran(
+      texte: () => phrase([
+        l10n.tr('appTitle'),
+        l10n.tr('pos'),
+        l10n.tr('products'),
+        l10n.tr('credits'),
+        l10n.tr('reports'),
+      ]),
+      child: Scaffold(
       body: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           children: [
-            // Réglages et sauvegarde : pour le proche qui l'aide.
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: IconButton(
-                tooltip: l10n.tr('settings'),
-                iconSize: 28,
-                onPressed: () => context.go('/settings'),
-                icon: const Icon(Icons.settings_outlined),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
             Expanded(
               child: _Rangee(
                 BoutonImage(
@@ -68,6 +67,7 @@ class HomePage extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }

@@ -3,6 +3,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/voice/lecture_ecran.dart';
+import '../../../../core/voice/phrases.dart';
+import '../../../../core/widgets/haut_parleur.dart';
 import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/annulation/recharger_apres_annulation.dart';
@@ -55,7 +58,9 @@ class _PosView extends StatelessWidget {
           return const Scaffold(body: Padding(padding: EdgeInsets.all(AppSpacing.lg), child: LoadingSkeleton()));
         }
 
-        return Scaffold(
+        return LectureEcran(
+          texte: () => _lecture(context.read<PosCubit>().state),
+          child: Scaffold(
           appBar: AppBar(
             title: Text(l10n.tr('pos')),
           ),
@@ -164,10 +169,43 @@ class _PosView extends StatelessWidget {
             state: state,
             currency: appState.settings.currency,
           ),
+        ),
         );
       },
     );
   }
+}
+
+/// La vente annoncée, sinon le panier et son total, sinon les prix.
+String _lecture(PosState state) {
+  final resultat = state.lastResult;
+  if (state.cart.isEmpty && resultat != null) {
+    return phrase([
+      'Vente enregistrée',
+      francs(resultat.total),
+      if (resultat.resteDu > 0) 'reste à payer : ${francs(resultat.resteDu)}',
+      if (resultat.change > 0) 'monnaie à rendre : ${francs(resultat.change)}',
+    ]);
+  }
+  if (state.cart.isNotEmpty) {
+    final unites = {for (final p in state.products) p.id: p.unit};
+    return phrase([
+      for (final item in state.cart.take(maxElementsLus))
+        '${quantite(item.qty, unites[item.productId])} de ${item.name} à ${francs(item.price)}',
+      if (state.cart.length > maxElementsLus) 'et d’autres produits',
+      'Total : ${francs(state.total)}',
+      state.error,
+    ]);
+  }
+  if (state.products.isEmpty && state.error != null) {
+    return phrase(['Vendre', state.error]);
+  }
+  return phrase([
+    'Vendre',
+    for (final p in state.filteredProducts.take(maxElementsLus)) '${p.name} : ${francs(p.price)}',
+    if (state.filteredProducts.isEmpty) 'Rien pour l’instant',
+    state.error,
+  ]);
 }
 
 class _ProductsPane extends StatelessWidget {
@@ -298,9 +336,15 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      sheetContext.l10n.tr('paymentDetails'),
-                      style: Theme.of(sheetContext).textTheme.titleLarge,
+                    EnTeteFeuille(
+                      titre: sheetContext.l10n.tr('paymentDetails'),
+                      texte: () => phrase([
+                        'Total : ${francs(state.total)}',
+                        'payé : ${francs(paid())}',
+                        if (paid() < state.total) 'reste : ${francs(state.total - paid())}',
+                        if (paid() > state.total)
+                          'monnaie à rendre : ${francs(paid() - state.total)}',
+                      ]),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     AppTextField(
@@ -351,9 +395,7 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                         // demander de confirmer ce qui ne s'enregistrera pas.
                         final complete = paye >= 0 && (reste == 0 || client.trim().isNotEmpty);
                         if (complete) {
-                          final photos = {
-                            for (final p in state.products) p.id: p.imagePath,
-                          };
+                          final produits = {for (final p in state.products) p.id: p};
                           final oui = await confirmer(
                             sheetContext,
                             DemandeConfirmation(
@@ -362,7 +404,8 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                                 for (final item in state.cart)
                                   LigneConfirmation(
                                     nom: item.name,
-                                    image: photos[item.productId],
+                                    image: produits[item.productId]?.imagePath,
+                                    unite: produits[item.productId]?.unit,
                                     quantite: item.qty,
                                   ),
                               ],

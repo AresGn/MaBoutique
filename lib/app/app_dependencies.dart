@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/voice/lecteur.dart';
+import '../core/voice/lecture_ecran.dart';
 import '../core/annulation/annulation_cubit.dart';
 import '../core/reseau/reseau_cubit.dart';
 import '../core/state/app_cubit.dart';
@@ -23,6 +25,7 @@ class AppDependencies {
     required this.appCubit,
     required this.reseauCubit,
     required this.annulationCubit,
+    required this.lecteur,
   });
 
   final GlobalKey<NavigatorState> rootNavigatorKey;
@@ -39,8 +42,14 @@ class AppDependencies {
   final AppCubit appCubit;
   final ReseauCubit reseauCubit;
   final AnnulationCubit annulationCubit;
+  final Lecteur lecteur;
+  final Lectures lectures = Lectures();
 
-  static Future<AppDependencies> create({AppDatabase? database, ReseauCubit? reseauCubit}) async {
+  static Future<AppDependencies> create({
+    AppDatabase? database,
+    ReseauCubit? reseauCubit,
+    Lecteur? lecteur,
+  }) async {
     final rootNavigatorKey = GlobalKey<NavigatorState>();
     final db = database ?? AppDatabase();
     await SeedData(db).ensureSeeded();
@@ -64,11 +73,13 @@ class AppDependencies {
       backupService: backupService,
       appCubit: appCubit,
       reseauCubit: reseauCubit ?? ReseauCubit(),
+      lecteur: lecteur ?? LecteurTts(),
       annulationCubit: AnnulationCubit(LocalAnnulationRepository(db, salesRepository)),
     );
   }
 
   Future<void> dispose() async {
+    await lecteur.arreter();
     await appCubit.close();
     await reseauCubit.close();
     await annulationCubit.close();

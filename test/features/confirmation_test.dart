@@ -235,6 +235,7 @@ void main() {
         ),
       ),
     );
+    await toucher(tester, find.widgetWithText(BoutonImage, 'Point du jour'));
     await toucher(tester, find.byTooltip('Réglages'));
     await toucher(tester, find.text('Historique des ventes'));
     await toucher(tester, find.text('Vente 1'));
