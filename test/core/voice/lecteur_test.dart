@@ -90,6 +90,36 @@ void main() {
     },
   );
 
+  test('une lecture arrêtée pendant la préparation ne démarre pas', () async {
+    voix = [v('locale', 'fr-FR')];
+    final lecteur = LecteurTts();
+    final lecture = lecteur.lire('bonjour');
+    expect(
+      lecteur.parle.value,
+      isTrue,
+      reason: 'un second toucher doit arrêter',
+    );
+    await lecteur.arreter();
+    expect(await lecture, isTrue, reason: 'annulée, pas « sans voix »');
+    expect(methodes(), isNot(contains('speak')));
+    expect(lecteur.parle.value, isFalse);
+  });
+
+  test('la voix et la vitesse sont reprises à chaque lecture', () async {
+    voix = [v('locale', 'fr-FR')];
+    final lecteur = LecteurTts();
+    await lecteur.lire('un');
+    await lecteur.lire('deux');
+    expect(methodes().where((m) => m == 'setVoice'), hasLength(2));
+    expect(methodes().where((m) => m == 'setSpeechRate'), hasLength(2));
+  });
+
+  test('un texte trop long pour Android est coupé', () async {
+    voix = [v('locale', 'fr-FR')];
+    await LecteurTts().lire('a' * 5000);
+    expect((appels.last.arguments as String).length, 3900);
+  });
+
   test('arrêter avant toute lecture ne démarre pas le moteur', () async {
     await LecteurTts().arreter();
     expect(appels, isEmpty);

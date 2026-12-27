@@ -108,7 +108,12 @@ class _InvoicesPageState extends State<InvoicesPage> {
     }
 
     return LectureEcran(
-      texte: () => _lecture(_visible),
+      texte: () {
+        // Pas de « aucune vente » tant que la liste n'a pas été lue.
+        if (_loading) return phrase(['Ventes', 'Chargement en cours']);
+        if (_error != null) return phrase(['Ventes', 'Impossible de lire les ventes']);
+        return _lecture(_visible);
+      },
       child: RechargerApresAnnulation(
       recharger: _load,
       child: Scaffold(

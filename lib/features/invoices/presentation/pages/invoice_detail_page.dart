@@ -79,8 +79,9 @@ class _InvoiceDetailView extends StatelessWidget {
             'Vente numéro ${enLettres(sale.id)}',
             if (sale.status == SaleStatus.cancelled) 'annulée',
             sale.customerName,
-            for (final item in detail.items)
+            for (final item in detail.items.take(maxElementsLus))
               '${quantite(item.qty)} ${item.name} à ${francs(item.price)}',
+            if (detail.items.length > maxElementsLus) 'et d’autres produits',
             'Total : ${francs(sale.total)}',
             if (detail.resteDu > 0) 'reste à payer : ${francs(detail.resteDu)}',
             state.error,

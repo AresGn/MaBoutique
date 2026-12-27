@@ -21,7 +21,14 @@ class LecteurTts implements Lecteur {
 
   /// Créé à la première lecture seulement.
   FlutterTts? _tts;
-  bool _pret = false;
+
+  /// Change à chaque lecture ou arrêt : une lecture qui n'a plus le dernier
+  /// numéro ne démarre pas.
+  int _demande = 0;
+
+  /// Android refuse environ 4 000 caractères, et flutter_tts ne répond alors
+  /// jamais.
+  static const _longueurMax = 3900;
 
   @override
   ValueListenable<bool> get parle => _parle;
@@ -36,21 +43,35 @@ class LecteurTts implements Lecteur {
 
   @override
   Future<bool> lire(String texte) async {
+    final demande = ++_demande;
+    bool annulee() => demande != _demande;
     try {
       final tts = _moteur();
+      // Dès maintenant : un second toucher arrête au lieu de relancer.
+      _parle.value = true;
       // Une lecture en cours ferait ignorer la nouvelle.
       await tts.stop();
-      // Tant que la voix manque, on revérifie : elle a pu être installée.
-      _pret = _pret || await _choisirVoix(tts);
-      if (!_pret) return false;
+      // Choisie à chaque fois : le moteur relancé par Android l'oublie.
+      final voix = await _choisirVoix(tts);
+      if (annulee()) return true;
+      if (!voix) {
+        _parle.value = false;
+        return false;
+      }
       _parle.value = true;
-      final lu = await tts.speak(texte) == 1;
-      if (!lu) _parle.value = false;
-      return lu;
+      final lu =
+          await tts.speak(
+            texte.length > _longueurMax
+                ? texte.substring(0, _longueurMax)
+                : texte,
+          ) ==
+          1;
+      if (!lu && !annulee()) _parle.value = false;
+      return lu || annulee();
     } catch (e) {
       debugPrint('Lecture impossible : $e');
-      _parle.value = false;
-      return false;
+      if (!annulee()) _parle.value = false;
+      return annulee();
     }
   }
 
@@ -91,6 +112,7 @@ class LecteurTts implements Lecteur {
 
   @override
   Future<void> arreter() async {
+    _demande++;
     final tts = _tts;
     if (tts == null) return;
     try {
