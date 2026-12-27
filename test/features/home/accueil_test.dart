@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ma_boutique/app/app.dart';
 import 'package:ma_boutique/app/app_dependencies.dart';
 import 'package:ma_boutique/core/reseau/reseau_cubit.dart';
+import 'package:ma_boutique/core/widgets/barre_du_bas.dart';
 import 'package:ma_boutique/core/widgets/etat_visuel.dart';
 import 'package:ma_boutique/data/local/db/app_database.dart';
 import 'package:ma_boutique/features/credits/presentation/pages/credits_page.dart';
@@ -14,7 +15,6 @@ import 'package:ma_boutique/features/home/presentation/pages/home_page.dart';
 import 'package:ma_boutique/features/pos/presentation/pages/pos_page.dart';
 import 'package:ma_boutique/features/products/presentation/pages/products_page.dart';
 import 'package:ma_boutique/features/reports/presentation/pages/reports_page.dart';
-import 'package:ma_boutique/features/shell/presentation/pages/app_shell_page.dart';
 
 void main() {
   late StreamController<List<ConnectivityResult>> reseau;

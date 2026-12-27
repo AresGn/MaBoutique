@@ -146,7 +146,12 @@ class PosCubit extends Cubit<PosState> {
 
   void setItemPrice(int productId, int price) {
     emit(
-      state.copyWith(cart: _remplacer(productId, (item) => item.copyWith(price: max(0, price)))),
+      state.copyWith(
+        cart: _remplacer(
+          productId,
+          (item) => item.copyWith(price: max(0, price), prixManuel: true),
+        ),
+      ),
     );
   }
 
@@ -171,6 +176,32 @@ class PosCubit extends Cubit<PosState> {
     } catch (e) {
       emit(state.copyWith(loading: false, error: e.toString()));
     }
+  }
+
+  /// Après le bouton « retour » : le stock a changé et la vente annoncée
+  /// n'existe plus. Le panier en cours est gardé, remis à jour.
+  Future<void> apresAnnulation() async {
+    emit(state.copyWith(clearLastResult: true));
+    await load();
+    if (state.error == null) _actualiserPanier();
+  }
+
+  /// « Retour » a pu changer un prix ou un nom, ou retirer un produit : le
+  /// panier les reprend, sauf les prix saisis à la main.
+  void _actualiserPanier() {
+    final produits = {for (final p in state.products) p.id: p};
+    emit(
+      state.copyWith(
+        cart: [
+          for (final item in state.cart)
+            if (produits[item.productId] case final produit?)
+              item.copyWith(
+                name: produit.name,
+                price: item.prixManuel ? item.price : produit.price,
+              ),
+        ],
+      ),
+    );
   }
 
   void newSale() {

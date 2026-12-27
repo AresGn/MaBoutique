@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/models/app_models.dart';
+import '../../../domain/entities/action_annulable.dart';
 import 'connection.dart';
 import 'tables.dart';
 
@@ -19,6 +20,7 @@ part 'app_database.g.dart';
     Credits,
     Paiements,
     CommandesVocales,
+    DernieresActions,
     AppSettings,
   ],
 )
@@ -29,8 +31,9 @@ class AppDatabase extends _$AppDatabase {
   static const tablesAjoutSeul = ['prix', 'mouvement_stock', 'paiement'];
 
   /// 1 : tables de Mini-POS. 2 : tables du PRD (E0-S4).
+  /// 3 : journal de la dernière action (E0-S5).
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -48,6 +51,8 @@ class AppDatabase extends _$AppDatabase {
             await _creerVerrous();
             // ignore: experimental_member_use
             await m.alterTable(TableMigration(appSettings));
+          } else if (from < 3) {
+            await m.createTable(dernieresActions);
           }
         },
         beforeOpen: (details) async {

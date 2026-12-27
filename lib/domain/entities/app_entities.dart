@@ -48,17 +48,19 @@ class SaleItemView extends Equatable {
     required this.name,
     required this.price,
     required this.qty,
+    this.imagePath,
   });
 
   final int id;
   final String name;
   final int price;
   final int qty;
+  final String? imagePath;
 
   int get lineTotal => price * qty;
 
   @override
-  List<Object?> get props => [id, name, price, qty];
+  List<Object?> get props => [id, name, price, qty, imagePath];
 }
 
 class SaleDetailView extends Equatable {

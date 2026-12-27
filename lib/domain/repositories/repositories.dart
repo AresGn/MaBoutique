@@ -1,4 +1,5 @@
 import '../../core/models/app_models.dart';
+import '../entities/action_annulable.dart';
 import '../entities/app_entities.dart';
 
 class SaleCheckoutResult {
@@ -57,6 +58,17 @@ abstract class ReportsRepository {
   Future<List<SalesByProductMetric>> salesByProduct({DateTime? from, DateTime? to});
 
   Future<List<ProductView>> lowStockProducts();
+}
+
+abstract class AnnulationRepository {
+  /// La dernière action enregistrée, ou `null` si rien n'est à annuler.
+  Future<ActionAnnulable?> derniere();
+
+  /// Signale chaque changement de [derniere].
+  Stream<void> get changements;
+
+  /// Annule l'action [id] par l'événement inverse.
+  Future<void> annuler(int id);
 }
 
 abstract class PartyRepository {

@@ -3,10 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/annulation/recharger_apres_annulation.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/models/app_models.dart';
 import '../../../../core/state/app_cubit.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/confirmation.dart';
 import '../../../../core/widgets/etat_visuel.dart';
 import '../../../../core/widgets/states.dart';
 import '../cubit/invoice_detail_cubit.dart';
@@ -24,39 +26,18 @@ class InvoiceDetailPage extends StatelessWidget {
       create: (_) => InvoiceDetailCubit(
         deps.salesRepository,
       )..load(saleId),
-      child: const _InvoiceDetailView(),
+      child: Builder(
+        builder: (context) => RechargerApresAnnulation(
+          recharger: () => context.read<InvoiceDetailCubit>().load(saleId),
+          child: const _InvoiceDetailView(),
+        ),
+      ),
     );
   }
 }
 
 class _InvoiceDetailView extends StatelessWidget {
   const _InvoiceDetailView();
-
-  Future<bool> _confirm(
-    BuildContext context, {
-    required String title,
-    required String message,
-    required String confirmLabel,
-  }) async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('Retour'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(confirmLabel),
-          ),
-        ],
-      ),
-    );
-    return result ?? false;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -206,11 +187,20 @@ class _InvoiceDetailView extends StatelessWidget {
                   onPressed: state.working
                       ? null
                       : () async {
-                          final ok = await _confirm(
+                          final ok = await confirmer(
                             context,
-                            title: 'Annuler la vente',
-                            message: 'Toute la vente est annulée, les articles reviennent en stock et elle ne compte plus dans le point.',
-                            confirmLabel: 'Annuler la vente',
+                            DemandeConfirmation(
+                              geste: Geste.annulationVente,
+                              lignes: [
+                                for (final item in detail.items)
+                                  LigneConfirmation(
+                                    nom: item.name,
+                                    image: item.imagePath,
+                                    quantite: item.qty,
+                                  ),
+                              ],
+                              montant: sale.total,
+                            ),
                           );
                           if (ok) await cubit.cancelInvoice();
                         },

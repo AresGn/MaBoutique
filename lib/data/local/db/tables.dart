@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/models/app_models.dart';
+import '../../../domain/entities/action_annulable.dart';
 
 /// Tables du PRD (§7). Trois règles valent partout :
 /// - les montants sont des entiers en FCFA ;
@@ -217,6 +218,21 @@ class CommandesVocales extends Table {
 
   /// Décision prise, par exemple confirmée ou refusée (fixée par E6-S6).
   TextColumn get decision => text().nullable()();
+}
+
+/// La dernière action enregistrée, pour le bouton « retour » (une seule ligne).
+/// Ce n'est pas de l'historique : celui-ci reste dans les tables d'événements.
+/// Hors des tables du PRD.
+@DataClassName('DerniereActionNotee')
+class DernieresActions extends Table {
+  @override
+  String get tableName => 'derniere_action';
+
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get type => textEnum<TypeAction>()();
+
+  /// JSON : ce qu'on montre avant d'annuler et l'événement inverse à écrire.
+  TextColumn get donnees => text()();
 }
 
 /// Réglages de l'application (une seule ligne). Hors des tables du PRD.

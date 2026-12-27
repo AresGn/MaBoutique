@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../app/theme/app_theme.dart';
+import '../../../../core/annulation/annulation_cubit.dart';
 import '../../../../core/l10n/app_localizations.dart';
-import '../../../../core/reseau/reseau_cubit.dart';
+import '../../../../core/widgets/barre_du_bas.dart';
+import '../../../../core/widgets/confirmation.dart';
+import '../../../../domain/entities/action_annulable.dart';
 
 /// Cadre commun : le micro reste au centre de la barre du bas sur tous les
-/// écrans, la maison ramène à l'accueil.
+/// écrans, la maison ramène à l'accueil, « retour » annule la dernière action.
 class AppShellPage extends StatelessWidget {
   const AppShellPage({
     super.key,
@@ -20,57 +22,59 @@ class AppShellPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(bottom: false, child: child),
-      bottomNavigationBar: Material(
-        color: Colors.white,
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 88,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                if (currentPath != '/')
-                  PositionedDirectional(
-                    start: AppSpacing.lg,
-                    child: IconButton.filledTonal(
-                      tooltip: context.l10n.tr('home'),
-                      iconSize: 36,
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      onPressed: () => context.go('/'),
-                      icon: const Icon(Icons.home),
-                    ),
-                  ),
-                const MicroButton(),
-              ],
-            ),
-          ),
+    final action = context.watch<AnnulationCubit>().state.action;
+    return BlocListener<AnnulationCubit, AnnulationState>(
+      listenWhen: (avant, apres) => apres.erreur != null && avant.erreur != apres.erreur,
+      listener: (context, state) => ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(state.erreur!))),
+      child: Scaffold(
+        body: SafeArea(bottom: false, child: child),
+        bottomNavigationBar: BarreDuBas(
+          debut: [
+            if (currentPath != '/')
+              BoutonBarre(
+                icon: Icons.home,
+                label: context.l10n.tr('home'),
+                onPressed: () => context.go('/'),
+              ),
+          ],
+          fin: [
+            if (action != null)
+              BoutonBarre(
+                icon: Icons.undo,
+                label: context.l10n.tr('undo'),
+                onPressed: () => _retour(context, action),
+              ),
+          ],
         ),
       ),
     );
   }
-}
 
-/// Micro central. Grisé et barré sans réseau : la forme change avec la couleur.
-class MicroButton extends StatelessWidget {
-  const MicroButton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final enLigne = context.watch<ReseauCubit>().state;
-    return IconButton.filled(
-      tooltip: l10n.tr(enLigne ? 'mic' : 'micOffline'),
-      iconSize: 44,
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      // L'enregistrement de la commande vocale arrive avec E6-S1.
-      onPressed: enLigne
-          ? () => ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(l10n.tr('micSoon'))))
-          : null,
-      icon: Icon(enLigne ? Icons.mic : Icons.mic_off),
+  /// L'annulation enregistre un événement : elle se confirme aussi.
+  Future<void> _retour(BuildContext context, ActionAnnulable action) async {
+    final cubit = context.read<AnnulationCubit>();
+    final oui = await confirmer(
+      context,
+      DemandeConfirmation(
+        geste: Geste.retour,
+        gesteAnnule: switch (action.type) {
+          TypeAction.vente => Geste.vente,
+          TypeAction.nouveauProduit => Geste.nouveauProduit,
+          TypeAction.fiche => Geste.fiche,
+          TypeAction.entree => Geste.entree,
+          TypeAction.correction => Geste.correction,
+          TypeAction.archive => Geste.archive,
+        },
+        lignes: [
+          for (final l in action.lignes)
+            LigneConfirmation(nom: l.nom, image: l.image, quantite: l.quantite),
+        ],
+        montant: action.montant,
+        resteDu: action.resteDu ?? 0,
+      ),
     );
+    if (oui) await cubit.annuler(action.id);
   }
 }

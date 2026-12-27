@@ -35,6 +35,7 @@ class _MaBoutiqueRootState extends State<MaBoutiqueRoot> {
         providers: [
           BlocProvider.value(value: widget.dependencies.appCubit),
           BlocProvider.value(value: widget.dependencies.reseauCubit),
+          BlocProvider.value(value: widget.dependencies.annulationCubit),
         ],
         child: BlocBuilder<AppCubit, AppState>(
           builder: (context, state) {

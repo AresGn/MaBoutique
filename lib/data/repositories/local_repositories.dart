@@ -5,6 +5,8 @@ import '../../core/models/app_models.dart';
 import '../../core/utils/money_calculator.dart';
 import '../../data/local/db/app_database.dart';
 import '../../data/local/db/calculs_derives.dart';
+import '../../data/local/db/journal.dart';
+import '../../domain/entities/action_annulable.dart';
 import '../../domain/entities/app_entities.dart';
 import '../../domain/repositories/repositories.dart';
 
@@ -48,10 +50,13 @@ class LocalSettingsRepository implements SettingsRepository {
 }
 
 class LocalProductRepository implements ProductRepository {
-  LocalProductRepository(this._db) : _calculs = CalculsDerives(_db);
+  LocalProductRepository(this._db)
+      : _calculs = CalculsDerives(_db),
+        _journal = Journal(_db);
 
   final AppDatabase _db;
   final CalculsDerives _calculs;
+  final Journal _journal;
 
   @override
   Future<int> addCategory(String name) {
@@ -78,7 +83,10 @@ class LocalProductRepository implements ProductRepository {
       }
 
       if (input.type == TypeMouvement.correction) {
-        await _corrigerStock(produit.id, input.quantite);
+        final ecart = await _corrigerStock(produit.id, input.quantite);
+        if (ecart != 0) {
+          await _noterStock(TypeAction.correction, produit, ecart, input.quantite);
+        }
         return;
       }
       if (input.quantite <= 0) {
@@ -92,14 +100,40 @@ class LocalProductRepository implements ProductRepository {
               prixAchat: Value(input.prixAchat),
             ),
           );
+      await _noterStock(TypeAction.entree, produit, input.quantite, input.quantite);
     });
   }
 
-  @override
-  Future<void> archiveProduct(int id) async {
-    await (_db.update(_db.produits)..where((tbl) => tbl.id.equals(id))).write(
-      ProduitsCompanion(archiveLe: Value(DateTime.now())),
+  Future<void> _noterStock(TypeAction type, Produit produit, int ecart, int quantite) async {
+    await _journal.noter(
+      type,
+      inverse: {'produitId': produit.id, 'ecart': ecart},
+      lignes: [
+        LigneResume(
+          nom: produit.nom,
+          quantite: quantite,
+          image: (await photosPrincipales(_db))[produit.id],
+        ),
+      ],
     );
+  }
+
+  @override
+  Future<void> archiveProduct(int id) {
+    return _db.transaction(() async {
+      final produit = await _produit(id);
+      if (produit == null || produit.archiveLe != null) return;
+      await (_db.update(_db.produits)..where((tbl) => tbl.id.equals(id))).write(
+        ProduitsCompanion(archiveLe: Value(DateTime.now())),
+      );
+      await _journal.noter(
+        TypeAction.archive,
+        inverse: {'produitId': id},
+        lignes: [
+          LigneResume(nom: produit.nom, image: (await photosPrincipales(_db))[id]),
+        ],
+      );
+    });
   }
 
   @override
@@ -138,6 +172,11 @@ class LocalProductRepository implements ProductRepository {
         unite: Value(input.unit),
       );
 
+      // L'état d'avant, pour le bouton « retour ».
+      final avant = input.id == null ? null : await _produit(input.id!);
+      final prixAvant = avant == null ? null : await _calculs.prixActuel(avant.id);
+      final photoAvant = avant == null ? null : (await photosPrincipales(_db))[avant.id];
+
       final int id;
       if (input.id == null) {
         id = await _db.into(_db.produits).insert(fiche);
@@ -155,16 +194,51 @@ class LocalProductRepository implements ProductRepository {
               PrixCompanion.insert(produitId: id, montant: input.price),
             );
       }
-      await _corrigerStock(id, input.stockQty);
-      await _changerPhotoPrincipale(id, input.imagePath);
+      final ecart = await _corrigerStock(id, input.stockQty);
+      await changerPhotoPrincipale(_db, id, input.imagePath);
+
+      final lignes = [
+        LigneResume(nom: input.name.trim(), quantite: input.stockQty, image: input.imagePath),
+      ];
+      if (avant == null) {
+        await _journal.noter(
+          TypeAction.nouveauProduit,
+          inverse: {'produitId': id},
+          lignes: lignes,
+          montant: input.price,
+        );
+      } else if (ecart != 0 ||
+          prixAvant != input.price ||
+          photoAvant != input.imagePath ||
+          avant.nom != input.name.trim() ||
+          avant.categorieId != input.categoryId ||
+          avant.seuil != input.lowStockThreshold ||
+          avant.unite != input.unit) {
+        // Une fiche enregistrée sans changement n'efface pas l'action d'avant.
+        await _journal.noter(
+          TypeAction.fiche,
+          inverse: {
+            'produitId': id,
+            'nom': avant.nom,
+            'categorieId': avant.categorieId,
+            'seuil': avant.seuil,
+            'unite': avant.unite,
+            'prix': prixAvant,
+            'ecart': ecart,
+            'photo': photoAvant,
+          },
+          lignes: lignes,
+          montant: input.price,
+        );
+      }
       return id;
     });
   }
 
-  /// Ajoute l'écart entre la quantité comptée et le stock calculé.
-  Future<void> _corrigerStock(int produitId, int compte) async {
+  /// Ajoute l'écart entre la quantité comptée et le stock calculé, et le rend.
+  Future<int> _corrigerStock(int produitId, int compte) async {
     final ecart = compte - await _calculs.stock(produitId);
-    if (ecart == 0) return;
+    if (ecart == 0) return 0;
     if (compte < 0) {
       throw AppException('Le stock ne peut pas être négatif');
     }
@@ -175,26 +249,7 @@ class LocalProductRepository implements ProductRepository {
             quantite: ecart,
           ),
         );
-  }
-
-  Future<void> _changerPhotoPrincipale(int produitId, String? chemin) async {
-    final actuelle = await (_db.select(_db.photos)
-          ..where((t) => t.produitId.equals(produitId))
-          ..orderBy([(t) => OrderingTerm.asc(t.position)])
-          ..limit(1))
-        .getSingleOrNull();
-    if (actuelle?.chemin == chemin) return;
-
-    if (actuelle == null) {
-      await _db.into(_db.photos).insert(
-            PhotosCompanion.insert(produitId: produitId, chemin: chemin!, position: 1),
-          );
-    } else if (chemin == null) {
-      await (_db.delete(_db.photos)..where((t) => t.id.equals(actuelle.id))).go();
-    } else {
-      await (_db.update(_db.photos)..where((t) => t.id.equals(actuelle.id)))
-          .write(PhotosCompanion(chemin: Value(chemin)));
-    }
+    return ecart;
   }
 
   Future<Produit?> _produit(int id) =>
@@ -204,13 +259,7 @@ class LocalProductRepository implements ProductRepository {
     final categories = {for (final c in await getCategories()) c.id: c.name};
     final prix = await _calculs.prixActuels();
     final stocks = await _calculs.stocks();
-    // Lues de la dernière à la première : la photo principale l'emporte.
-    final photos = {
-      for (final photo in await (_db.select(_db.photos)
-            ..orderBy([(t) => OrderingTerm.desc(t.position)]))
-          .get())
-        photo.produitId: photo.chemin,
-    };
+    final photos = await photosPrincipales(_db);
 
     return [
       for (final row in rows)
@@ -229,11 +278,43 @@ class LocalProductRepository implements ProductRepository {
   }
 }
 
+/// La photo principale de chaque produit qui en a une.
+Future<Map<int, String>> photosPrincipales(AppDatabase db) async {
+  // Lues de la dernière à la première : la photo principale l'emporte.
+  final rows =
+      await (db.select(db.photos)..orderBy([(t) => OrderingTerm.desc(t.position)])).get();
+  return {for (final photo in rows) photo.produitId: photo.chemin};
+}
+
+/// Remplace, ajoute ou retire (`null`) la photo principale d'un produit.
+Future<void> changerPhotoPrincipale(AppDatabase db, int produitId, String? chemin) async {
+  final actuelle = await (db.select(db.photos)
+        ..where((t) => t.produitId.equals(produitId))
+        ..orderBy([(t) => OrderingTerm.asc(t.position)])
+        ..limit(1))
+      .getSingleOrNull();
+  if (actuelle?.chemin == chemin) return;
+
+  if (actuelle == null) {
+    await db.into(db.photos).insert(
+          PhotosCompanion.insert(produitId: produitId, chemin: chemin!, position: 1),
+        );
+  } else if (chemin == null) {
+    await (db.delete(db.photos)..where((t) => t.id.equals(actuelle.id))).go();
+  } else {
+    await (db.update(db.photos)..where((t) => t.id.equals(actuelle.id)))
+        .write(PhotosCompanion(chemin: Value(chemin)));
+  }
+}
+
 class LocalSalesRepository implements SalesRepository {
-  LocalSalesRepository(this._db) : _calculs = CalculsDerives(_db);
+  LocalSalesRepository(this._db)
+      : _calculs = CalculsDerives(_db),
+        _journal = Journal(_db);
 
   final AppDatabase _db;
   final CalculsDerives _calculs;
+  final Journal _journal;
 
   @override
   Future<SaleCheckoutResult> checkout(SaleCheckoutInput input) async {
@@ -277,11 +358,24 @@ class LocalSalesRepository implements SalesRepository {
         await _noterCredit(venteId, input, now);
       }
 
+      final resteDu = await _calculs.resteDuVente(venteId);
+      final photos = await photosPrincipales(_db);
+      await _journal.noter(
+        TypeAction.vente,
+        inverse: {'venteId': venteId},
+        lignes: [
+          for (final item in input.items)
+            LigneResume(nom: item.name, quantite: item.qty, image: photos[item.productId]),
+        ],
+        montant: total,
+        resteDu: resteDu,
+      );
+
       return SaleCheckoutResult(
         saleId: venteId,
         total: total,
         change: MoneyCalculator.change(paid: input.paid, total: total),
-        resteDu: await _calculs.resteDuVente(venteId),
+        resteDu: resteDu,
       );
     });
   }
@@ -351,6 +445,7 @@ class LocalSalesRepository implements SalesRepository {
           ..where(_db.lignesVente.venteId.equals(saleId))
           ..orderBy([OrderingTerm.asc(_db.lignesVente.id)]))
         .get();
+    final photos = await photosPrincipales(_db);
 
     return SaleDetailView(
       sale: sale,
@@ -362,6 +457,7 @@ class LocalSalesRepository implements SalesRepository {
             name: row.readTable(_db.produits).nom,
             price: row.readTable(_db.lignesVente).prixUnitaire,
             qty: row.readTable(_db.lignesVente).quantite,
+            imagePath: photos[row.readTable(_db.produits).id],
           ),
       ],
     );
@@ -414,6 +510,9 @@ class LocalSalesRepository implements SalesRepository {
       if (updated == 0) {
         throw AppException('Vente introuvable ou déjà annulée');
       }
+      // Une annulation de vente ne s'annule pas : le bouton « retour » ne doit
+      // pas non plus défaire en silence une action plus ancienne.
+      await _journal.oublier();
 
       final lignes =
           await (_db.select(_db.lignesVente)..where((t) => t.venteId.equals(saleId))).get();

@@ -3952,6 +3952,265 @@ class CommandesVocalesCompanion extends UpdateCompanion<CommandeVocaleNotee> {
   }
 }
 
+class $DernieresActionsTable extends DernieresActions
+    with TableInfo<$DernieresActionsTable, DerniereActionNotee> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DernieresActionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<TypeAction, String> type =
+      GeneratedColumn<String>(
+        'type',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<TypeAction>($DernieresActionsTable.$convertertype);
+  static const VerificationMeta _donneesMeta = const VerificationMeta(
+    'donnees',
+  );
+  @override
+  late final GeneratedColumn<String> donnees = GeneratedColumn<String>(
+    'donnees',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, type, donnees];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'derniere_action';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DerniereActionNotee> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('donnees')) {
+      context.handle(
+        _donneesMeta,
+        donnees.isAcceptableOrUnknown(data['donnees']!, _donneesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_donneesMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DerniereActionNotee map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DerniereActionNotee(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      type: $DernieresActionsTable.$convertertype.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}type'],
+        )!,
+      ),
+      donnees: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}donnees'],
+      )!,
+    );
+  }
+
+  @override
+  $DernieresActionsTable createAlias(String alias) {
+    return $DernieresActionsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<TypeAction, String, String> $convertertype =
+      const EnumNameConverter<TypeAction>(TypeAction.values);
+}
+
+class DerniereActionNotee extends DataClass
+    implements Insertable<DerniereActionNotee> {
+  final int id;
+  final TypeAction type;
+
+  /// JSON : ce qu'on montre avant d'annuler et l'événement inverse à écrire.
+  final String donnees;
+  const DerniereActionNotee({
+    required this.id,
+    required this.type,
+    required this.donnees,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    {
+      map['type'] = Variable<String>(
+        $DernieresActionsTable.$convertertype.toSql(type),
+      );
+    }
+    map['donnees'] = Variable<String>(donnees);
+    return map;
+  }
+
+  DernieresActionsCompanion toCompanion(bool nullToAbsent) {
+    return DernieresActionsCompanion(
+      id: Value(id),
+      type: Value(type),
+      donnees: Value(donnees),
+    );
+  }
+
+  factory DerniereActionNotee.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DerniereActionNotee(
+      id: serializer.fromJson<int>(json['id']),
+      type: $DernieresActionsTable.$convertertype.fromJson(
+        serializer.fromJson<String>(json['type']),
+      ),
+      donnees: serializer.fromJson<String>(json['donnees']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'type': serializer.toJson<String>(
+        $DernieresActionsTable.$convertertype.toJson(type),
+      ),
+      'donnees': serializer.toJson<String>(donnees),
+    };
+  }
+
+  DerniereActionNotee copyWith({int? id, TypeAction? type, String? donnees}) =>
+      DerniereActionNotee(
+        id: id ?? this.id,
+        type: type ?? this.type,
+        donnees: donnees ?? this.donnees,
+      );
+  DerniereActionNotee copyWithCompanion(DernieresActionsCompanion data) {
+    return DerniereActionNotee(
+      id: data.id.present ? data.id.value : this.id,
+      type: data.type.present ? data.type.value : this.type,
+      donnees: data.donnees.present ? data.donnees.value : this.donnees,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DerniereActionNotee(')
+          ..write('id: $id, ')
+          ..write('type: $type, ')
+          ..write('donnees: $donnees')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, type, donnees);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DerniereActionNotee &&
+          other.id == this.id &&
+          other.type == this.type &&
+          other.donnees == this.donnees);
+}
+
+class DernieresActionsCompanion extends UpdateCompanion<DerniereActionNotee> {
+  final Value<int> id;
+  final Value<TypeAction> type;
+  final Value<String> donnees;
+  const DernieresActionsCompanion({
+    this.id = const Value.absent(),
+    this.type = const Value.absent(),
+    this.donnees = const Value.absent(),
+  });
+  DernieresActionsCompanion.insert({
+    this.id = const Value.absent(),
+    required TypeAction type,
+    required String donnees,
+  }) : type = Value(type),
+       donnees = Value(donnees);
+  static Insertable<DerniereActionNotee> custom({
+    Expression<int>? id,
+    Expression<String>? type,
+    Expression<String>? donnees,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (type != null) 'type': type,
+      if (donnees != null) 'donnees': donnees,
+    });
+  }
+
+  DernieresActionsCompanion copyWith({
+    Value<int>? id,
+    Value<TypeAction>? type,
+    Value<String>? donnees,
+  }) {
+    return DernieresActionsCompanion(
+      id: id ?? this.id,
+      type: type ?? this.type,
+      donnees: donnees ?? this.donnees,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(
+        $DernieresActionsTable.$convertertype.toSql(type.value),
+      );
+    }
+    if (donnees.present) {
+      map['donnees'] = Variable<String>(donnees.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DernieresActionsCompanion(')
+          ..write('id: $id, ')
+          ..write('type: $type, ')
+          ..write('donnees: $donnees')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $AppSettingsTable extends AppSettings
     with TableInfo<$AppSettingsTable, AppSetting> {
   @override
@@ -4435,6 +4694,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CommandesVocalesTable commandesVocales = $CommandesVocalesTable(
     this,
   );
+  late final $DernieresActionsTable dernieresActions = $DernieresActionsTable(
+    this,
+  );
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -4452,6 +4714,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     credits,
     paiements,
     commandesVocales,
+    dernieresActions,
     appSettings,
   ];
   @override
@@ -8792,6 +9055,173 @@ typedef $$CommandesVocalesTableProcessedTableManager =
       CommandeVocaleNotee,
       PrefetchHooks Function()
     >;
+typedef $$DernieresActionsTableCreateCompanionBuilder =
+    DernieresActionsCompanion Function({
+      Value<int> id,
+      required TypeAction type,
+      required String donnees,
+    });
+typedef $$DernieresActionsTableUpdateCompanionBuilder =
+    DernieresActionsCompanion Function({
+      Value<int> id,
+      Value<TypeAction> type,
+      Value<String> donnees,
+    });
+
+class $$DernieresActionsTableFilterComposer
+    extends Composer<_$AppDatabase, $DernieresActionsTable> {
+  $$DernieresActionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<TypeAction, TypeAction, String> get type =>
+      $composableBuilder(
+        column: $table.type,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get donnees => $composableBuilder(
+    column: $table.donnees,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DernieresActionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DernieresActionsTable> {
+  $$DernieresActionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get donnees => $composableBuilder(
+    column: $table.donnees,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DernieresActionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DernieresActionsTable> {
+  $$DernieresActionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<TypeAction, String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get donnees =>
+      $composableBuilder(column: $table.donnees, builder: (column) => column);
+}
+
+class $$DernieresActionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DernieresActionsTable,
+          DerniereActionNotee,
+          $$DernieresActionsTableFilterComposer,
+          $$DernieresActionsTableOrderingComposer,
+          $$DernieresActionsTableAnnotationComposer,
+          $$DernieresActionsTableCreateCompanionBuilder,
+          $$DernieresActionsTableUpdateCompanionBuilder,
+          (
+            DerniereActionNotee,
+            BaseReferences<
+              _$AppDatabase,
+              $DernieresActionsTable,
+              DerniereActionNotee
+            >,
+          ),
+          DerniereActionNotee,
+          PrefetchHooks Function()
+        > {
+  $$DernieresActionsTableTableManager(
+    _$AppDatabase db,
+    $DernieresActionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DernieresActionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DernieresActionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DernieresActionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<TypeAction> type = const Value.absent(),
+                Value<String> donnees = const Value.absent(),
+              }) => DernieresActionsCompanion(
+                id: id,
+                type: type,
+                donnees: donnees,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required TypeAction type,
+                required String donnees,
+              }) => DernieresActionsCompanion.insert(
+                id: id,
+                type: type,
+                donnees: donnees,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DernieresActionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DernieresActionsTable,
+      DerniereActionNotee,
+      $$DernieresActionsTableFilterComposer,
+      $$DernieresActionsTableOrderingComposer,
+      $$DernieresActionsTableAnnotationComposer,
+      $$DernieresActionsTableCreateCompanionBuilder,
+      $$DernieresActionsTableUpdateCompanionBuilder,
+      (
+        DerniereActionNotee,
+        BaseReferences<
+          _$AppDatabase,
+          $DernieresActionsTable,
+          DerniereActionNotee
+        >,
+      ),
+      DerniereActionNotee,
+      PrefetchHooks Function()
+    >;
 typedef $$AppSettingsTableCreateCompanionBuilder =
     AppSettingsCompanion Function({
       Value<int> id,
@@ -9055,6 +9485,8 @@ class $AppDatabaseManager {
       $$PaiementsTableTableManager(_db, _db.paiements);
   $$CommandesVocalesTableTableManager get commandesVocales =>
       $$CommandesVocalesTableTableManager(_db, _db.commandesVocales);
+  $$DernieresActionsTableTableManager get dernieresActions =>
+      $$DernieresActionsTableTableManager(_db, _db.dernieresActions);
   $$AppSettingsTableTableManager get appSettings =>
       $$AppSettingsTableTableManager(_db, _db.appSettings);
 }
