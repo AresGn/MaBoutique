@@ -11,8 +11,9 @@ class Lectures {
   String texte() {
     for (final ecran in _ecrans.reversed) {
       // Les écrans recouverts restent montés : seul celui du dessus compte.
-      if (ModalRoute.of(ecran.context)?.isCurrent ?? true)
+      if (ModalRoute.of(ecran.context)?.isCurrent ?? true) {
         return ecran.widget.texte();
+      }
     }
     return '';
   }
