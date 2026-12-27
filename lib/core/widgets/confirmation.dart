@@ -116,6 +116,17 @@ class ConfirmationPage extends StatefulWidget {
 class _ConfirmationPageState extends State<ConfirmationPage> {
   bool _repondu = false;
 
+  /// Elle ne lit pas : l'écran se dit de lui-même (PRD §10).
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_repondu) {
+        unawaited(context.read<Lecteur>().lire(widget.demande.lecture));
+      }
+    });
+  }
+
   /// Un double toucher ne doit fermer que cet écran.
   void _repondre(bool oui) {
     if (_repondu) return;

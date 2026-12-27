@@ -112,7 +112,7 @@ class LecteurTts implements Lecteur {
 
   @override
   Future<void> arreter() async {
-    _demande++;
+    final demande = ++_demande;
     final tts = _tts;
     if (tts == null) return;
     try {
@@ -120,6 +120,7 @@ class LecteurTts implements Lecteur {
     } catch (e) {
       debugPrint('Arrêt de la lecture impossible : $e');
     }
-    _parle.value = false;
+    // Une lecture demandée entre-temps garde son bouton « arrêter ».
+    if (demande == _demande) _parle.value = false;
   }
 }

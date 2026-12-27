@@ -105,6 +105,17 @@ void main() {
     expect(lecteur.parle.value, isFalse);
   });
 
+  test('un arrêt en retard ne masque pas la lecture suivante', () async {
+    voix = [v('locale', 'fr-FR')];
+    final lecteur = LecteurTts();
+    await lecteur.lire('un');
+    final arret = lecteur.arreter();
+    final lecture = lecteur.lire('deux');
+    await arret;
+    expect(lecteur.parle.value, isTrue);
+    await lecture;
+  });
+
   test('la voix et la vitesse sont reprises à chaque lecture', () async {
     voix = [v('locale', 'fr-FR')];
     final lecteur = LecteurTts();
