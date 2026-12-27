@@ -20,7 +20,10 @@ enum Geste {
   correction('📋', 'Corriger le stock'),
   archive('🗑️', 'Archiver le produit'),
   annulationVente('❌', 'Annuler la vente'),
-  retour('↩️', 'Annuler la dernière action');
+  retour('↩️', 'Annuler la dernière action'),
+
+  /// En debug seulement (E8-S4).
+  donneesSimulees('🧪', 'Charger les données simulées');
 
   const Geste(this.image, this.titre);
 
