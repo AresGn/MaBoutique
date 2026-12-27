@@ -155,4 +155,35 @@ void main() {
     expect(cubit.state.cart, isEmpty);
     expect(cubit.state.products.single.stockQty, 8);
   });
+
+  test('après « retour », le panier reprend les prix actuels et oublie les disparus', () async {
+    final piment = await creerPiment();
+    final ail = await products.upsertProduct(
+      const ProductUpsertInput(name: 'Ail', price: 100, stockQty: 10),
+    );
+    final sel = await products.upsertProduct(
+      const ProductUpsertInput(name: 'Sel', price: 50, stockQty: 10),
+    );
+    final cubit = PosCubit(productRepository: products, salesRepository: sales);
+    addTearDown(cubit.close);
+    await cubit.load();
+    for (final produit in cubit.state.products) {
+      cubit.addProductToCart(produit);
+    }
+    // Ail a un prix saisi à la main : il le garde.
+    cubit.setItemPrice(ail, 90);
+
+    for (final (id, nom, prix) in [(piment, 'Piment sec', 225), (ail, 'Ail', 150)]) {
+      await products.upsertProduct(
+        ProductUpsertInput(id: id, name: nom, price: prix, stockQty: 10),
+      );
+    }
+    await products.archiveProduct(sel);
+    await cubit.apresAnnulation();
+
+    expect(
+      {for (final ligne in cubit.state.cart) ligne.productId: ligne.price},
+      {piment: 225, ail: 90},
+    );
+  });
 }
