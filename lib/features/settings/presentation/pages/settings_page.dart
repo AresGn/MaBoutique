@@ -1,15 +1,21 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/voice/lecture_ecran.dart';
 import '../../../../core/voice/phrases.dart';
+import '../../../../app/app_scope.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/state/app_cubit.dart';
 import '../../../../core/widgets/buttons.dart';
+import '../../../../core/widgets/confirmation.dart';
 import '../../../../core/widgets/etat_visuel.dart';
 import '../../../../core/widgets/fields.dart';
+import '../../../../debug/donnees_simulees/chargeur.dart';
+import '../../../../debug/donnees_simulees/donnees.dart';
+import '../../../../debug/donnees_simulees/photo_factice.dart';
 import '../../../../debug/voice_bench/voice_bench_config.dart';
 
 /// Réglages de la boutique. Pas de TVA, de seconde devise, d'imprimante, de
@@ -39,6 +45,32 @@ class _SettingsPageState extends State<SettingsPage> {
     _storeNameController.dispose();
     _storePhoneController.dispose();
     super.dispose();
+  }
+
+  /// En debug seulement : remplit une base vide avec des données inventées.
+  Future<void> _chargerSimulees() async {
+    final db = AppScope.of(context).database;
+    final messager = ScaffoldMessenger.of(context);
+    final oui = await confirmer(
+      context,
+      DemandeConfirmation(
+        geste: Geste.donneesSimulees,
+        lignes: [
+          for (final p in produitsSimules)
+            LigneConfirmation(nom: p.nom, quantite: p.stock, unite: p.unite),
+        ],
+      ),
+    );
+    if (!oui) return;
+    String message;
+    try {
+      message = await chargerDonneesSimulees(db, photo: photoFactice)
+          ? 'Données simulées chargées'
+          : 'La base contient déjà des données : rien n’a été chargé';
+    } catch (e) {
+      message = 'Chargement impossible : $e';
+    }
+    messager.showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -114,6 +146,17 @@ class _SettingsPageState extends State<SettingsPage> {
                     title: const Text('Banc d’essai voix'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/settings/voice-bench'),
+                  ),
+                ),
+              ],
+              if (kDebugMode) ...[
+                const SizedBox(height: AppSpacing.md),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.science_outlined),
+                    title: const Text('Charger les données simulées'),
+                    subtitle: const Text('Données inventées, sur une base vide'),
+                    onTap: _chargerSimulees,
                   ),
                 ),
               ],
