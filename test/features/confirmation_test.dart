@@ -165,6 +165,53 @@ void main() {
     expect(await base(tester), avant);
   });
 
+  testWidgets('stock négatif inchangé : la fiche se confirme quand même', (tester) async {
+    await ouvrir(tester);
+    await tester.runAsync(() async {
+      final reglages = await d.settingsRepository.getSettings();
+      await d.settingsRepository.updateSettings(reglages.copyWith(allowNegativeStock: true));
+      await d.salesRepository.checkout(
+        const SaleCheckoutInput(
+          items: [CartItem(productId: 1, name: 'Piment sec', price: 200, qty: 12)],
+          paid: 2400,
+        ),
+      );
+    });
+    expect(await stock(tester), -2);
+
+    await toucher(tester, find.widgetWithText(BoutonImage, 'Produits'));
+    await toucher(tester, find.text('Piment sec'));
+    await tester.enterText(find.widgetWithText(TextField, 'Prix de vente (FCFA)'), '2000');
+    await troisReponses(tester, () => toucher(tester, find.text('Enregistrer')));
+  });
+
+  testWidgets('« retour » sur un prix : le panier et le paiement ouvert le reprennent', (
+    tester,
+  ) async {
+    await ouvrir(tester);
+    await tester.runAsync(
+      () => d.productRepository.upsertProduct(
+        const ProductUpsertInput(id: 1, name: 'Piment sec', price: 2000, stockQty: 10),
+      ),
+    );
+    await toucher(tester, find.widgetWithText(BoutonImage, 'Vendre'));
+    await toucher(tester, find.text('Piment sec'));
+    await toucher(tester, find.text('Encaisser').last);
+
+    // La barre reste touchable pendant que la feuille de paiement est ouverte.
+    await toucher(tester, retour);
+    await toucher(tester, oui);
+
+    await toucher(tester, find.text('Encaisser').last);
+    final demande = tester.widget<ConfirmationPage>(find.byType(ConfirmationPage)).demande;
+    expect(demande.montant, 200);
+    // Le montant payé proposé suit le total.
+    expect(demande.resteDu, 0);
+    await toucher(tester, oui);
+    final vente = (await tester.runAsync(() => d.salesRepository.getInvoices()))!.single;
+    expect(vente.total, 200);
+  });
+
   testWidgets('archiver un produit', (tester) async {
     await ouvrir(tester);
     await toucher(tester, find.widgetWithText(BoutonImage, 'Produits'));

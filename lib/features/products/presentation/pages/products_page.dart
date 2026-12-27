@@ -493,8 +493,11 @@ class _ProductsView extends StatelessWidget {
                           return;
                         }
                         // Saisie refusée d'avance : l'erreur s'affiche sans
-                        // demander de confirmer.
-                        if (input.price > 0 && input.stockQty >= 0) {
+                        // demander de confirmer. Un stock déjà négatif et
+                        // laissé tel quel s'enregistre : on confirme.
+                        final stockAccepte =
+                            input.stockQty >= 0 || input.stockQty == existing?.stockQty;
+                        if (input.price > 0 && stockAccepte) {
                           if (!await confirmer(context, demande!)) return;
                         }
                         await cubit.saveProduct(input);

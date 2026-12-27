@@ -206,6 +206,7 @@ class CartItem extends Equatable {
     required this.name,
     required this.price,
     required this.qty,
+    this.prixManuel = false,
   });
 
   final int productId;
@@ -213,17 +214,21 @@ class CartItem extends Equatable {
   final int price;
   final int qty;
 
-  CartItem copyWith({int? qty, int? price}) {
+  /// Prix changé à la main pour cette vente : il ne suit plus la fiche.
+  final bool prixManuel;
+
+  CartItem copyWith({String? name, int? qty, int? price, bool? prixManuel}) {
     return CartItem(
       productId: productId,
-      name: name,
+      name: name ?? this.name,
       price: price ?? this.price,
       qty: qty ?? this.qty,
+      prixManuel: prixManuel ?? this.prixManuel,
     );
   }
 
   @override
-  List<Object?> get props => [productId, name, price, qty];
+  List<Object?> get props => [productId, name, price, qty, prixManuel];
 }
 
 class DashboardMetrics extends Equatable {

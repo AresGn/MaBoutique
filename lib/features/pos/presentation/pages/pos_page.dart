@@ -265,6 +265,7 @@ class _CheckoutBarState extends State<_CheckoutBar> {
     final customerNameController = TextEditingController();
     final paidController = TextEditingController(text: '${state.total}');
     int paid() => int.tryParse(paidController.text.trim()) ?? 0;
+    var propose = state.total;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -274,9 +275,18 @@ class _CheckoutBarState extends State<_CheckoutBar> {
       // sont libérés qu'avec elle.
       builder: (sheetContext) => _Liberer(
         controleurs: [customerNameController, paidController],
-        child: StatefulBuilder(
-          builder: (sheetContext, setSheetState) {
-            return Padding(
+        // « Retour » reste touchable sous la feuille : elle suit le panier.
+        child: BlocConsumer<PosCubit, PosState>(
+          bloc: cubit,
+          listenWhen: (_, apres) => apres.cart.isNotEmpty,
+          listener: (_, apres) {
+            // Le montant proposé suit le total, pas un montant saisi.
+            if (paidController.text == '$propose') paidController.text = '${apres.total}';
+            propose = apres.total;
+          },
+          builder: (_, state) => StatefulBuilder(
+            builder: (sheetContext, setSheetState) {
+              return Padding(
               padding: EdgeInsets.fromLTRB(
                 AppSpacing.lg,
                 AppSpacing.md,
@@ -331,7 +341,9 @@ class _CheckoutBarState extends State<_CheckoutBar> {
                       label: sheetContext.l10n.tr('checkout'),
                       icon: Icons.check_circle_outline,
                       minHeight: 52,
-                      onPressed: () async {
+                      onPressed: state.cart.isEmpty || state.loading
+                          ? null
+                          : () async {
                         final paye = paid();
                         final client = customerNameController.text;
                         final reste = max(0, state.total - paye);
@@ -371,6 +383,7 @@ class _CheckoutBarState extends State<_CheckoutBar> {
               ),
             );
           },
+          ),
         ),
       ),
     );
