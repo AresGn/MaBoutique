@@ -168,7 +168,7 @@ void main() {
     );
   });
 
-  testWidgets('la confirmation se lit avant de répondre, et se tait ensuite', (
+  testWidgets('la confirmation se lit d’elle-même, et se tait après la réponse', (
     tester,
   ) async {
     await ouvrir(tester);
@@ -191,14 +191,15 @@ void main() {
     expect(lecteur.lus.last, paiement);
     expect(await ecouter(tester), paiement);
 
-    lecteur.parle.value = false;
+    lecteur.lus.clear();
     await toucher(tester, find.text('Encaisser').last);
-    final texte = await ecouter(tester);
-    expect(
-      texte,
-      'Vendre. Piment sec, une mesure. deux cent vingt-cinq francs. '
-      'Bouton vert pour oui, bouton rouge pour non.',
-    );
+    const confirmation =
+        'Vendre. Piment sec, une mesure. deux cent vingt-cinq francs. '
+        'Bouton vert pour oui, bouton rouge pour non.';
+    // Lue d'elle-même, une seule fois ; le bouton la répète.
+    expect(lecteur.lus, [confirmation]);
+    expect(lecteur.parle.value, isTrue);
+    expect(await ecouter(tester), confirmation);
     final arrets = lecteur.arrets;
     await toucher(tester, find.byIcon(Icons.close));
     expect((lecteur.parle.value, lecteur.arrets), (false, arrets + 1));

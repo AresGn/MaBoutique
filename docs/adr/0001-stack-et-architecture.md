@@ -118,3 +118,4 @@ Mini-POS écrit un champ `stock` / `price` sur `products`. Ici, ces champs s’i
 - **Voix** : `flutter_tts`, voix française **installée et sans réseau** seulement. Sans elle, le bouton montre un haut-parleur barré.
 - **Texte lu** : chaque écran le déclare (`LectureEcran`) ; les montants et quantités sont écrits en toutes lettres par l'application, pas par le moteur vocal. Une liste est lue jusqu'à 30 éléments.
 - **Réglages** : la roue dentée passe de l'accueil au « Point du jour », pour garder l'accueil à six touches avec le haut-parleur.
+- **Confirmation lue** : elle se lit d'elle-même à l'ouverture (PRD §10) et se tait à la réponse ; le haut-parleur l'arrête ou la répète. Les montants s'entendent autour d'elle. Les autres écrans ne se lisent qu'au toucher.
