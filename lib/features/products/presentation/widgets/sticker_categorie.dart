@@ -13,44 +13,60 @@ class StickerCategorieData {
   final Color color;
 }
 
+/// Palette neutre (sans rouge ni vert, réservés par le PRD §2) pour les
+/// catégories non reconnues par mot-clé.
 const _paletteFallback = <StickerCategorieData>[
-  StickerCategorieData(icon: Icons.shopping_basket_rounded, color: Color(0xFFD84315)),
-  StickerCategorieData(icon: Icons.spa_rounded, color: Color(0xFF2E7D32)),
-  StickerCategorieData(icon: Icons.kitchen_rounded, color: Color(0xFF1565C0)),
-  StickerCategorieData(icon: Icons.bakery_dining_rounded, color: Color(0xFFEF6C00)),
-  StickerCategorieData(icon: Icons.local_grocery_store_rounded, color: Color(0xFF6A1B9A)),
-  StickerCategorieData(icon: Icons.egg_rounded, color: Color(0xFF00838F)),
+  StickerCategorieData(icon: Icons.category_rounded, color: Color(0xFF1565C0)),
+  StickerCategorieData(icon: Icons.inventory_2_rounded, color: Color(0xFF6A1B9A)),
+  StickerCategorieData(icon: Icons.label_rounded, color: Color(0xFF00838F)),
+  StickerCategorieData(icon: Icons.style_rounded, color: Color(0xFFEF6C00)),
+  StickerCategorieData(icon: Icons.bookmark_rounded, color: Color(0xFF283593)),
+  StickerCategorieData(icon: Icons.folder_rounded, color: Color(0xFF5D4037)),
 ];
 
+bool _contientMot(String texte, List<String> mots) {
+  final tokens = RegExp(r'[a-zàâäéèêëïîôöùûüç]+')
+      .allMatches(texte.toLowerCase())
+      .map((m) => m.group(0)!)
+      .toSet();
+  for (final mot in mots) {
+    if (tokens.contains(mot) || tokens.contains('${mot}s') || tokens.contains('${mot}x')) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /// Retourne un sticker reconnaissable sans lire pour une catégorie donnée.
+/// N'utilise ni rouge ni vert (réservés aux alertes et validations).
 StickerCategorieData stickerPourCategorie(String name, int id) {
-  final n = name.toLowerCase();
-  if (n.contains('piment') || n.contains('poivre') || n.contains('épice') || n.contains('epice') || n.contains('gingembre')) {
-    return const StickerCategorieData(icon: Icons.local_fire_department_rounded, color: Color(0xFFC62828));
+  // Traiter les produits d'entretien avant les boissons ("Eau de Javel").
+  if (_contientMot(name, ['savon', 'hygiène', 'hygiene', 'ménage', 'menage', 'javel', 'vaisselle', 'lessive'])) {
+    return const StickerCategorieData(icon: Icons.cleaning_services_rounded, color: Color(0xFF6A1B9A));
   }
-  if (n.contains('tomate') || n.contains('légume') || n.contains('legume') || n.contains('oignon') || n.contains('ail')) {
-    return const StickerCategorieData(icon: Icons.eco_rounded, color: Color(0xFF2E7D32));
+  if (_contientMot(name, ['piment', 'poivre', 'épice', 'epice', 'gingembre'])) {
+    return const StickerCategorieData(icon: Icons.local_fire_department_rounded, color: Color(0xFFE65100));
   }
-  if (n.contains('huile') || n.contains('sauce') || n.contains('liquide')) {
+  if (_contientMot(name, ['tomate', 'légume', 'legume', 'oignon', 'ail'])) {
+    return const StickerCategorieData(icon: Icons.eco_rounded, color: Color(0xFF00796B));
+  }
+  if (_contientMot(name, ['huile', 'sauce', 'liquide'])) {
     return const StickerCategorieData(icon: Icons.water_drop_rounded, color: Color(0xFFEF6C00));
   }
-  if (n.contains('sel') || n.contains('sucre') || n.contains('farine') || n.contains('poudre')) {
+  if (_contientMot(name, ['sel', 'sucre', 'farine', 'poudre'])) {
     return const StickerCategorieData(icon: Icons.grain_rounded, color: Color(0xFF283593));
   }
-  if (n.contains('cube') || n.contains('maggi') || n.contains('bouillon') || n.contains('condiment')) {
-    return const StickerCategorieData(icon: Icons.widgets_rounded, color: Color(0xFF8D6E63));
+  if (_contientMot(name, ['cube', 'maggi', 'bouillon', 'condiment'])) {
+    return const StickerCategorieData(icon: Icons.widgets_rounded, color: Color(0xFF6D4C41));
   }
-  if (n.contains('poisson') || n.contains('viande') || n.contains('crevette')) {
+  if (_contientMot(name, ['poisson', 'viande', 'crevette', 'volaille', 'poulet'])) {
     return const StickerCategorieData(icon: Icons.set_meal_rounded, color: Color(0xFF0277BD));
   }
-  if (n.contains('riz') || n.contains('céréale') || n.contains('cereale') || n.contains('haricot')) {
-    return const StickerCategorieData(icon: Icons.rice_bowl_rounded, color: Color(0xFFD84315));
+  if (_contientMot(name, ['riz', 'céréale', 'cereale', 'haricot', 'maïs', 'mais'])) {
+    return const StickerCategorieData(icon: Icons.rice_bowl_rounded, color: Color(0xFFF57C00));
   }
-  if (n.contains('boisson') || n.contains('eau') || n.contains('jus')) {
+  if (_contientMot(name, ['boisson', 'eau', 'jus', 'lait'])) {
     return const StickerCategorieData(icon: Icons.local_drink_rounded, color: Color(0xFF00838F));
-  }
-  if (n.contains('savon') || n.contains('hygiène') || n.contains('hygiene') || n.contains('ménage') || n.contains('menage')) {
-    return const StickerCategorieData(icon: Icons.cleaning_services_rounded, color: Color(0xFF6A1B9A));
   }
   final index = id.abs() % _paletteFallback.length;
   return _paletteFallback[index];

@@ -125,7 +125,9 @@ class _ProductsView extends StatelessWidget {
                         onTap: () {
                           final next = !state.filter.lowStockOnly;
                           context.read<ProductsCubit>().applyFilter(lowStockOnly: next);
-                          _lireLibelle(context, l10n.tr('lowStock'));
+                          if (next) {
+                            _lireLibelle(context, l10n.tr('lowStock'));
+                          }
                         },
                       ),
                     ],
@@ -561,11 +563,15 @@ class _ProductsView extends StatelessWidget {
         if (p.isLowStock) 'stock bas',
       ].join(', ');
 
-  static void _lireLibelle(BuildContext context, String libelle) {
-    try {
-      context.read<Lecteur>().lire(libelle);
-    } catch (_) {
-      // Lecteur absent dans certains contextes de test isolés.
+  static Future<void> _lireLibelle(BuildContext context, String libelle) async {
+    final lecteur = context.read<Lecteur>();
+    final message = context.l10n.tr('noVoice');
+    final messager = ScaffoldMessenger.maybeOf(context);
+    final lu = await lecteur.lire(libelle);
+    if (!lu) {
+      messager
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
