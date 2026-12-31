@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/voice/lecteur.dart';
 import '../../../../core/voice/lecture_ecran.dart';
+import '../widgets/sticker_categorie.dart';
 import '../../../../core/voice/phrases.dart';
 import '../../../../core/widgets/haut_parleur.dart';
 import '../../../../app/app_scope.dart';
@@ -82,32 +84,49 @@ class _ProductsView extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 SizedBox(
-                  height: 42,
+                  height: 76,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     children: [
-                      FilterChip(
-                        label: const Text('Tout'),
+                      StickerCategorie(
+                        label: 'Tout',
+                        icon: Icons.grid_view_rounded,
+                        color: Theme.of(context).colorScheme.primary,
                         selected: state.filter.categoryId == null,
-                        onSelected: (_) => context.read<ProductsCubit>().applyFilter(categoryId: -1),
+                        onTap: () {
+                          context.read<ProductsCubit>().applyFilter(categoryId: -1);
+                          _lireLibelle(context, 'Tout');
+                        },
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       ...state.categories.map(
-                        (c) => Padding(
-                          padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
-                          child: FilterChip(
-                            label: Text(c.name),
-                            selected: state.filter.categoryId == c.id,
-                            onSelected: (_) => context.read<ProductsCubit>().applyFilter(categoryId: c.id),
-                          ),
-                        ),
+                        (c) {
+                          final sticker = stickerPourCategorie(c.name, c.id);
+                          return Padding(
+                            padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
+                            child: StickerCategorie(
+                              label: c.name,
+                              icon: sticker.icon,
+                              color: sticker.color,
+                              selected: state.filter.categoryId == c.id,
+                              onTap: () {
+                                context.read<ProductsCubit>().applyFilter(categoryId: c.id);
+                                _lireLibelle(context, c.name);
+                              },
+                            ),
+                          );
+                        },
                       ),
-                      FilterChip(
-                        label: Text(l10n.tr('lowStock')),
+                      StickerCategorie(
+                        label: l10n.tr('lowStock'),
+                        icon: Icons.warning_amber_rounded,
+                        color: Theme.of(context).colorScheme.error,
                         selected: state.filter.lowStockOnly,
-                        onSelected: (_) => context
-                            .read<ProductsCubit>()
-                            .applyFilter(lowStockOnly: !state.filter.lowStockOnly),
+                        onTap: () {
+                          final next = !state.filter.lowStockOnly;
+                          context.read<ProductsCubit>().applyFilter(lowStockOnly: next);
+                          _lireLibelle(context, l10n.tr('lowStock'));
+                        },
                       ),
                     ],
                   ),
@@ -542,12 +561,28 @@ class _ProductsView extends StatelessWidget {
         if (p.isLowStock) 'stock bas',
       ].join(', ');
 
+  static void _lireLibelle(BuildContext context, String libelle) {
+    try {
+      context.read<Lecteur>().lire(libelle);
+    } catch (_) {
+      // Lecteur absent dans certains contextes de test isolés.
+    }
+  }
+
   static String _lecture(ProductsState state) {
     if (state.products.isEmpty && (state.loading || state.error != null)) {
       return phrase(['Produits', state.loading ? 'Chargement en cours' : state.error]);
     }
+    final categorieActive = state.filter.categoryId == null
+        ? null
+        : state.categories
+            .where((c) => c.id == state.filter.categoryId)
+            .map((c) => c.name)
+            .firstOrNull;
     return phrase([
         'Produits',
+        if (categorieActive != null) 'Catégorie $categorieActive',
+        if (state.filter.lowStockOnly) 'Stock bas',
         for (final p in state.filteredProducts.take(maxElementsLus)) _lectureProduit(p),
         if (state.filteredProducts.length > maxElementsLus) 'et d’autres produits',
         if (state.filteredProducts.isEmpty) 'Rien pour l’instant',
