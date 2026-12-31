@@ -13,6 +13,7 @@ class ProductsState extends Equatable {
     this.products = const [],
     this.filteredProducts = const [],
     this.categories = const [],
+    this.categoryImages = const {},
     this.filter = const ProductFilter(),
   });
 
@@ -21,6 +22,7 @@ class ProductsState extends Equatable {
   final List<ProductView> products;
   final List<ProductView> filteredProducts;
   final List<CategoryModel> categories;
+  final Map<int, String> categoryImages;
   final ProductFilter filter;
 
   ProductsState copyWith({
@@ -30,6 +32,7 @@ class ProductsState extends Equatable {
     List<ProductView>? products,
     List<ProductView>? filteredProducts,
     List<CategoryModel>? categories,
+    Map<int, String>? categoryImages,
     ProductFilter? filter,
   }) {
     return ProductsState(
@@ -38,12 +41,21 @@ class ProductsState extends Equatable {
       products: products ?? this.products,
       filteredProducts: filteredProducts ?? this.filteredProducts,
       categories: categories ?? this.categories,
+      categoryImages: categoryImages ?? this.categoryImages,
       filter: filter ?? this.filter,
     );
   }
 
   @override
-  List<Object?> get props => [loading, error, products, filteredProducts, categories, filter];
+  List<Object?> get props => [
+        loading,
+        error,
+        products,
+        filteredProducts,
+        categories,
+        categoryImages,
+        filter,
+      ];
 }
 
 class ProductsCubit extends Cubit<ProductsState> {
@@ -56,10 +68,23 @@ class ProductsCubit extends Cubit<ProductsState> {
     try {
       final categories = await _productRepository.getCategories();
       final products = await _productRepository.getProducts(filter: state.filter);
+      final isUnfiltered = state.filter.categoryId == null &&
+          state.filter.search.isEmpty &&
+          !state.filter.lowStockOnly;
+      final sourceImages = isUnfiltered ? products : await _productRepository.getProducts();
+      final categoryImages = <int, String>{};
+      for (final p in sourceImages) {
+        final catId = p.categoryId;
+        final img = p.imagePath;
+        if (catId != null && img != null && img.isNotEmpty && !categoryImages.containsKey(catId)) {
+          categoryImages[catId] = img;
+        }
+      }
       emit(
         state.copyWith(
           loading: false,
           categories: categories,
+          categoryImages: categoryImages,
           products: products,
           filteredProducts: products,
         ),
