@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/widgets/product_image.dart';
 
 /// Données visuelles d'un sticker de catégorie (icône et couleur).
 class StickerCategorieData {
@@ -13,16 +14,10 @@ class StickerCategorieData {
   final Color color;
 }
 
-/// Palette neutre (sans rouge ni vert, réservés par le PRD §2) pour les
-/// catégories non reconnues par mot-clé.
-const _paletteFallback = <StickerCategorieData>[
-  StickerCategorieData(icon: Icons.category_rounded, color: Color(0xFF1565C0)),
-  StickerCategorieData(icon: Icons.inventory_2_rounded, color: Color(0xFF6A1B9A)),
-  StickerCategorieData(icon: Icons.label_rounded, color: Color(0xFF00838F)),
-  StickerCategorieData(icon: Icons.style_rounded, color: Color(0xFFEF6C00)),
-  StickerCategorieData(icon: Icons.bookmark_rounded, color: Color(0xFF283593)),
-  StickerCategorieData(icon: Icons.folder_rounded, color: Color(0xFF5D4037)),
-];
+const _fallbackSticker = StickerCategorieData(
+  icon: Icons.category_rounded,
+  color: Color(0xFF1565C0),
+);
 
 bool _contientMot(String texte, List<String> mots) {
   final tokens = RegExp(r'[a-zàâäéèêëïîôöùûüç]+')
@@ -37,9 +32,9 @@ bool _contientMot(String texte, List<String> mots) {
   return false;
 }
 
-/// Retourne un sticker reconnaissable sans lire pour une catégorie donnée.
-/// N'utilise ni rouge ni vert (réservés aux alertes et validations).
-StickerCategorieData stickerPourCategorie(String name, int id) {
+/// Retourne un sticker reconnu par mot-clé, ou `null` si la catégorie n'est pas
+/// reconnue (auquel cas on utilisera la photo d'un produit de la catégorie).
+StickerCategorieData? stickerReconnuPourCategorie(String name) {
   // Traiter les produits d'entretien avant les boissons ("Eau de Javel").
   if (_contientMot(name, ['savon', 'hygiène', 'hygiene', 'ménage', 'menage', 'javel', 'vaisselle', 'lessive'])) {
     return const StickerCategorieData(icon: Icons.cleaning_services_rounded, color: Color(0xFF6A1B9A));
@@ -48,7 +43,7 @@ StickerCategorieData stickerPourCategorie(String name, int id) {
     return const StickerCategorieData(icon: Icons.local_fire_department_rounded, color: Color(0xFFE65100));
   }
   if (_contientMot(name, ['tomate', 'légume', 'legume', 'oignon', 'ail'])) {
-    return const StickerCategorieData(icon: Icons.eco_rounded, color: Color(0xFF00796B));
+    return const StickerCategorieData(icon: Icons.eco_rounded, color: Color(0xFF5D4037));
   }
   if (_contientMot(name, ['huile', 'sauce', 'liquide'])) {
     return const StickerCategorieData(icon: Icons.water_drop_rounded, color: Color(0xFFEF6C00));
@@ -68,8 +63,13 @@ StickerCategorieData stickerPourCategorie(String name, int id) {
   if (_contientMot(name, ['boisson', 'eau', 'jus', 'lait'])) {
     return const StickerCategorieData(icon: Icons.local_drink_rounded, color: Color(0xFF00838F));
   }
-  final index = id.abs() % _paletteFallback.length;
-  return _paletteFallback[index];
+  return null;
+}
+
+/// Retourne un sticker reconnaissable sans lire pour une catégorie donnée.
+/// N'utilise ni rouge ni vert (réservés aux alertes et validations).
+StickerCategorieData stickerPourCategorie(String name, int id) {
+  return stickerReconnuPourCategorie(name) ?? _fallbackSticker;
 }
 
 /// Sticker tactile pour filtrer les produits par catégorie sans avoir besoin de lire.
@@ -81,6 +81,7 @@ class StickerCategorie extends StatelessWidget {
     required this.color,
     required this.selected,
     required this.onTap,
+    this.imagePath,
   });
 
   final String label;
@@ -88,17 +89,21 @@ class StickerCategorie extends StatelessWidget {
   final Color color;
   final bool selected;
   final VoidCallback onTap;
+  final String? imagePath;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final bgColor = selected ? color.withValues(alpha: 0.18) : theme.colorScheme.surface;
     final borderColor = selected ? color : theme.colorScheme.outlineVariant;
+    final hasImage = imagePath != null && imagePath!.isNotEmpty;
 
     return Semantics(
       label: label,
       button: true,
       selected: selected,
+      excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: bgColor,
         shape: RoundedRectangleBorder(
@@ -120,7 +125,10 @@ class StickerCategorie extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 28, color: color),
+                if (hasImage)
+                  ProductImageWidget(imagePath: imagePath, size: 28)
+                else
+                  Icon(icon, size: 28, color: color),
                 const SizedBox(height: 4),
                 Text(
                   label,

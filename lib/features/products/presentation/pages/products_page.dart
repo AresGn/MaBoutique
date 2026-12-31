@@ -101,13 +101,16 @@ class _ProductsView extends StatelessWidget {
                       const SizedBox(width: AppSpacing.sm),
                       ...state.categories.map(
                         (c) {
-                          final sticker = stickerPourCategorie(c.name, c.id);
+                          final reconnu = stickerReconnuPourCategorie(c.name);
+                          final sticker = reconnu ?? stickerPourCategorie(c.name, c.id);
+                          final imagePath = reconnu == null ? state.categoryImages[c.id] : null;
                           return Padding(
                             padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
                             child: StickerCategorie(
                               label: c.name,
                               icon: sticker.icon,
                               color: sticker.color,
+                              imagePath: imagePath,
                               selected: state.filter.categoryId == c.id,
                               onTap: () {
                                 context.read<ProductsCubit>().applyFilter(categoryId: c.id);

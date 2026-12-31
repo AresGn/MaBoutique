@@ -73,6 +73,7 @@ void main() {
         final color = stickerPourCategorie(samples[i], i + 1).color;
         expect(color, isNot(const Color(0xFFC62828)));
         expect(color, isNot(const Color(0xFF2E7D32)));
+        expect(color, isNot(const Color(0xFF00796B)));
       }
     });
   });
@@ -96,9 +97,30 @@ void main() {
 
       expect(find.byIcon(Icons.local_fire_department_rounded), findsOneWidget);
       expect(find.text('Piment'), findsOneWidget);
+      expect(find.bySemanticsLabel('Piment'), findsOneWidget);
 
       await tester.tap(find.byType(StickerCategorie));
       expect(tapped, isTrue);
+    });
+
+    testWidgets('affiche la photo du produit quand imagePath est fourni', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StickerCategorie(
+              label: 'Divers',
+              icon: Icons.category_rounded,
+              color: Colors.blue,
+              imagePath: '/tmp/produit.png',
+              selected: false,
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byIcon(Icons.category_rounded), findsNothing);
+      expect(find.text('Divers'), findsOneWidget);
     });
   });
 
